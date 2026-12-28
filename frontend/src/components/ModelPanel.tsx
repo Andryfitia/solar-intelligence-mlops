@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { Land, Count } from "./ui/corbel-sales-dashboard";
 import { apiUrl } from "../api";
 import {
@@ -10,13 +11,15 @@ import {
   Server,
 } from "lucide-react";
 import type { Model, Drift, Task } from "../types";
-const n = (v: number, d = 3) => v.toFixed(d);
+
 function TaskCard({ title, task }: { title: string; task: Task }) {
+  const { t, fromApi, number, lang, fr } = useLanguage();
+  const n = (v: number, d = 3) => number(v, d);
   return (
     <Land className="panel model-card">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">HELD-OUT TEST</p>
+          <p className="eyebrow">{t("HELD-OUT TEST")}</p>
           <h3>{title}</h3>
         </div>
         <span className="tag good">{task.selected}</span>
@@ -33,18 +36,19 @@ function TaskCard({ title, task }: { title: string; task: Task }) {
         <div>
           <small>R²</small>
           <strong>
-            <Count value={task.test.r2} format={(v) => n(v)} />
+            <Count key={lang} value={task.test.r2} format={(v) => n(v)} />
           </strong>
         </div>
       </div>
       <p className="muted small">
-        {task.unit} · {task.rows.test.toLocaleString()} test observations
+        {fromApi(task.unit)} · {number(task.rows.test)}{" "}
+        {fr ? "observations de test" : "test observations"}
       </p>
       <div className="table-scroll">
         <table>
           <thead>
             <tr>
-              <th>Validation candidate</th>
+              <th>{t("Validation candidate")}</th>
               <th>MAE</th>
               <th>RMSE</th>
             </tr>
@@ -63,7 +67,7 @@ function TaskCard({ title, task }: { title: string; task: Task }) {
               </tr>
             ))}
             <tr>
-              <td>Hourly mean baseline (test)</td>
+              <td>{t("Hourly mean baseline (test)")}</td>
               <td>{n(task.hourly_mean_baseline_test.mae, 4)}</td>
               <td>{n(task.hourly_mean_baseline_test.rmse, 4)}</td>
             </tr>
@@ -80,13 +84,14 @@ export default function ModelPanel({
   model: Model | null;
   drift: Drift | null;
 }) {
+  const { t, fr, date, fromApi, weather, number } = useLanguage();
   return (
     <div className="content-stack">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">VERSIONED MODEL</p>
-          <h1>Models & monitoring</h1>
-          <p>Compare test scores, training data and seasonal drift.</p>
+          <p className="eyebrow">{t("VERSIONED MODEL")}</p>
+          <h1>{t("Models & monitoring")}</h1>
+          <p>{t("Compare test scores, training data and seasonal drift.")}</p>
         </div>
         <a
           href={apiUrl("/docs")}
@@ -94,7 +99,7 @@ export default function ModelPanel({
           rel="noreferrer"
           className="button secondary"
         >
-          API documentation <ArrowRight size={16} />
+          {t("API documentation")} <ArrowRight size={16} />
         </a>
       </div>
       {model ? (
@@ -105,47 +110,57 @@ export default function ModelPanel({
             </div>
             <div>
               <h3>
-                {model.weather_rows.toLocaleString()} weather observations
+                {number(model.weather_rows)}{" "}
+                {fr ? "observations météo" : "weather observations"}
               </h3>
               <p>
-                {model.provider} · {model.start} to {model.end}
+                {fromApi(model.provider)} · {date(model.start)} –{" "}
+                {date(model.end)}
               </p>
-              <small>{model.target_provenance}</small>
+              <small>{fromApi(model.target_provenance)}</small>
             </div>
             <div className="source-version">
-              <span>MODEL VERSION</span>
+              <span>{t("MODEL VERSION")}</span>
               <code>{model.version}</code>
             </div>
           </section>
           <div className="model-grid">
-            <TaskCard title="Solar generation" task={model.solar} />
-            <TaskCard title="Demand distribution" task={model.demand} />
+            <TaskCard title={t("Solar generation")} task={model.solar} />
+            <TaskCard title={t("Demand distribution")} task={model.demand} />
           </div>
           <div className="notice">
             <BrainCircuit size={19} />
             <span>
-              {model.warning} Validation starts {model.validation_start}; the
-              independent test period starts {model.test_start}.
+              {fromApi(model.warning)}{" "}
+              {fr ? "Début de la validation :" : "Validation starts on"}{" "}
+              {date(model.validation_start)}.{" "}
+              {fr
+                ? "Début du test indépendant :"
+                : "Independent testing starts on"}{" "}
+              {date(model.test_start)}.
             </span>
           </div>
         </>
       ) : (
-        <div className="panel empty">Model report is unavailable.</div>
+        <div className="panel empty">{t("Model report is unavailable.")}</div>
       )}
       {drift && (
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">BACKTEST MONITORING</p>
-              <h3>Weather drift by PSI</h3>
+              <p className="eyebrow">{t("BACKTEST MONITORING")}</p>
+              <h3>{t("Weather drift by PSI")}</h3>
             </div>
-            <span className="tag">{drift.drifted_features} high PSI</span>
+            <span className="tag">
+              {fr ? "PSI élevé : " : "High PSI: "}
+              {drift.drifted_features}
+            </span>
           </div>
           <div className="drift-grid">
             {drift.features.map((f) => (
               <div className="drift-card" key={f.feature}>
                 <div>
-                  <span>{f.feature.replaceAll("_", " ")}</span>
+                  <span>{weather(f.feature)}</span>
                   <span
                     className={
                       "tag " +
@@ -156,10 +171,10 @@ export default function ModelPanel({
                           : "")
                     }
                   >
-                    {f.status}
+                    {fromApi(f.status)}
                   </span>
                 </div>
-                <strong>{n(f.psi)}</strong>
+                <strong>{number(f.psi, 3)}</strong>
                 <div className="track">
                   <span
                     style={{ width: Math.min(100, (f.psi / 0.4) * 100) + "%" }}
@@ -170,8 +185,11 @@ export default function ModelPanel({
             ))}
           </div>
           <p className="muted small">
-            {drift.method} · {drift.reference} vs. {drift.comparison}.{" "}
-            {drift.note}
+            {fromApi(drift.method)} · {fromApi(drift.reference)}{" "}
+            {fr
+              ? "comparée à la météo de test (comparaison saisonnière)"
+              : "vs. " + drift.comparison}
+            . {fromApi(drift.note)}
           </p>
         </section>
       )}
@@ -228,15 +246,16 @@ const stages = [
     link: "PSI report",
     href: repo + "/blob/main/reports/metrics/drift.json",
   },
-];
+] as const;
 export function PipelinePanel() {
+  const { t } = useLanguage();
   return (
     <div className="content-stack">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">REPRODUCIBLE WORKFLOW</p>
-          <h1>MLOps pipeline</h1>
-          <p>From the ERA5 archive to a 24-hour forecast.</p>
+          <p className="eyebrow">{t("REPRODUCIBLE WORKFLOW")}</p>
+          <h1>{t("MLOps pipeline")}</h1>
+          <p>{t("From the ERA5 archive to a 24-hour forecast.")}</p>
         </div>
         <a
           href={repo + "/blob/main/docs/architecture/helio-pipeline-free.png"}
@@ -244,7 +263,7 @@ export function PipelinePanel() {
           rel="noreferrer"
           className="button secondary"
         >
-          View architecture <ArrowRight size={16} />
+          {t("View architecture")} <ArrowRight size={16} />
         </a>
       </div>
       <section className="panel pipeline-panel">
@@ -254,16 +273,18 @@ export function PipelinePanel() {
               <s.icon size={24} />
             </div>
             <div>
-              <p className="eyebrow">STAGE {String(i + 1).padStart(2, "0")}</p>
-              <h3>{s.title}</h3>
-              <p>{s.description}</p>
+              <p className="eyebrow">
+                {t("STAGE")} {String(i + 1).padStart(2, "0")}
+              </p>
+              <h3>{t(s.title)}</h3>
+              <p>{t(s.description)}</p>
               <a
                 href={s.href}
                 target="_blank"
                 rel="noreferrer"
                 className="evidence"
               >
-                {s.link}
+                {t(s.link)}
                 <ArrowRight size={15} />
               </a>
             </div>
@@ -271,14 +292,15 @@ export function PipelinePanel() {
         ))}
       </section>
       <section className="panel">
-        <h3>Reproduce locally</h3>
+        <h3>{t("Reproduce locally")}</h3>
         <pre>
           python -m src.ingestion.weather{"\n"}dvc repro{"\n"}pytest{"\n"}mlflow
           ui --backend-store-uri sqlite:///helio-mlflow.db
         </pre>
         <p className="muted small">
-          DVC records dependencies and output hashes. The committed model bundle
-          is loaded by the API.
+          {t(
+            "DVC records dependencies and output hashes. The committed model bundle is loaded by the API.",
+          )}
         </p>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { motion, AnimatePresence } from "motion/react";
 import {
   MapPin,
@@ -72,6 +73,8 @@ export default function ScenarioForm({
   reset: () => void;
   loading: boolean;
 }) {
+  const { t, unit: localUnit, profile } = useLanguage();
+  const [invalid, setInvalid] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const update = <K extends keyof Scenario>(key: K, value: Scenario[K]) =>
     setScenario({ ...scenario, [key]: value });
@@ -91,25 +94,51 @@ export default function ScenarioForm({
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    const field = Array.from(e.currentTarget.querySelectorAll("input")).find(
+      (el) => !el.validity.valid,
+    );
+    if (field) {
+      setInvalid(
+        field.type === "date"
+          ? t("Use a date between 2024 and 2100.")
+          : t("Enter a valid value.") +
+              " (" +
+              field.min +
+              " – " +
+              field.max +
+              ")",
+      );
+      field.focus();
+      return;
+    }
+    setInvalid("");
     predict();
   };
   return (
-    <form className="panel scenario" onSubmit={submit}>
+    <form
+      className="panel scenario"
+      noValidate
+      onSubmit={submit}
+      onInput={() => setInvalid("")}
+    >
       <fieldset disabled={loading} className="grid min-w-0 gap-5">
         <div className="panel-heading compact">
-          <span>24 hours · No grid backup</span>
+          <span>{t("24 hours · No grid backup")}</span>
           <button
             type="button"
             className="text-button"
-            onClick={reset}
+            onClick={() => {
+              setInvalid("");
+              reset();
+            }}
             disabled={loading}
           >
-            <RefreshCw size={14} /> Reset
+            <RefreshCw size={14} /> {t("Reset")}
           </button>
         </div>
         <div className="input-grid">
           <label className="field">
-            <span>Location</span>
+            <span>{t("Location")}</span>
             <div className="select-wrap">
               <MapPin size={16} />
               <select
@@ -130,7 +159,7 @@ export default function ScenarioForm({
             </div>
           </label>
           <label className="field">
-            <span>Demand profile</span>
+            <span>{t("Demand profile")}</span>
             <div className="select-wrap">
               <select
                 value={scenario.profile}
@@ -140,7 +169,7 @@ export default function ScenarioForm({
                   config?.profiles || [{ id: "household", name: "Household" }]
                 ).map((p) => (
                   <option value={p.id} key={p.id}>
-                    {p.name}
+                    {profile(p.id)}
                   </option>
                 ))}
               </select>
@@ -148,7 +177,7 @@ export default function ScenarioForm({
             </div>
           </label>
           <label className="field">
-            <span>Forecast date (local)</span>
+            <span>{t("Forecast date (local)")}</span>
             <div className="select-wrap">
               <input
                 type="date"
@@ -161,17 +190,17 @@ export default function ScenarioForm({
             </div>
           </label>
           <label className="field">
-            <span>Weather scenario</span>
+            <span>{t("Weather scenario")}</span>
             <div className="select-wrap">
               <CloudSun size={16} />
               <select
                 value={scenario.weather_mode}
                 onChange={(e) => update("weather_mode", e.target.value)}
               >
-                <option value="typical">Typical conditions</option>
-                <option value="live">Live weather forecast</option>
-                <option value="clear">Clear sky</option>
-                <option value="cloudy">Heavy cloud</option>
+                <option value="typical">{t("Typical conditions")}</option>
+                <option value="live">{t("Live weather forecast")}</option>
+                <option value="clear">{t("Clear sky")}</option>
+                <option value="cloudy">{t("Heavy cloud")}</option>
               </select>
               <ChevronDown size={14} />
             </div>
@@ -181,9 +210,9 @@ export default function ScenarioForm({
           {numericFields.map(([key, label, unit, min, max, step]) => (
             <NumberField
               key={key}
-              label={label}
+              label={t(label)}
               value={scenario[key]}
-              unit={unit}
+              unit={localUnit(unit)}
               min={min}
               max={max}
               step={step}
@@ -202,9 +231,9 @@ export default function ScenarioForm({
               {advancedFields.map(([key, label, unit, min, max, step]) => (
                 <NumberField
                   key={key}
-                  label={label}
+                  label={t(label)}
                   value={scenario[key]}
-                  unit={unit}
+                  unit={localUnit(unit)}
                   min={min}
                   max={max}
                   step={step}
@@ -212,7 +241,7 @@ export default function ScenarioForm({
                 />
               ))}
               <NumberField
-                label="One-way efficiency"
+                label={t("One-way efficiency")}
                 value={Math.round(scenario.efficiency * 100)}
                 onChange={(v) => update("efficiency", v / 100)}
                 unit="%"
@@ -224,14 +253,25 @@ export default function ScenarioForm({
           )}
         </AnimatePresence>
         <div className="scenario-footer">
+          {invalid && (
+            <span role="alert" className="notice">
+              {invalid}
+            </span>
+          )}
           <button
             type="button"
             className="text-button"
             aria-expanded={advanced}
-            onClick={() => setAdvanced((a) => !a)}
+            onClick={(e) => {
+              if (advanced && !e.currentTarget.form?.checkValidity()) {
+                e.currentTarget.form?.requestSubmit();
+                return;
+              }
+              setAdvanced((a) => !a);
+            }}
           >
             <Settings2 size={17} />{" "}
-            {advanced ? "Hide advanced settings" : "Advanced settings"}
+            {advanced ? t("Hide advanced settings") : t("Advanced settings")}
           </button>
           <button className="button primary" type="submit" disabled={loading}>
             {loading ? (
@@ -239,7 +279,7 @@ export default function ScenarioForm({
             ) : (
               <Zap size={17} />
             )}{" "}
-            {loading ? "Calculating..." : "Run forecast"}{" "}
+            {loading ? t("Calculating...") : t("Run forecast")}{" "}
             <ArrowRight size={16} />
           </button>
         </div>

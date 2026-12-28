@@ -49,16 +49,44 @@ footer,
   gap: 9px;
 }
 .brand {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -1.6px;
+  flex-shrink: 0;
 }
-.brand svg {
-  transition: transform 0.8s;
+.brand img {
+  width: 156px;
+  height: auto;
+  transition:
+    filter 0.3s,
+    transform 0.3s;
 }
-.brand:hover svg {
-  transform: rotate(90deg);
+.cb[data-theme="light"] .brand img {
+  filter: brightness(0.48) contrast(1.35);
 }
+.brand:hover img {
+  transform: translateY(-1px);
+}
+.language {
+  display: flex;
+  background: var(--cb-well);
+  border-radius: 999px;
+  padding: 3px;
+  align-items: center;
+}
+.language button {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 12px;
+  min-width: 37px;
+  height: 29px;
+  border-radius: 999px;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.language button[aria-pressed="true"] {
+  background: var(--cb-pill);
+  color: var(--cb-on-pill);
+}
+
 .service,
 .context,
 .muted,
@@ -635,12 +663,7 @@ pre {
   .workspace {
     padding: 16px 14px 105px;
   }
-  .brand {
-    font-size: 25px;
-  }
-  .brand svg {
-    width: 29px;
-  }
+
   .service {
     font-size: 12px;
   }
@@ -821,15 +844,91 @@ pre {
 @media (prefers-reduced-motion: reduce) {
   .cb-btn:hover,
   .button:hover,
-  .brand:hover svg {
+  .brand:hover img {
     transform: none;
   }
 }
-@media (min-width:365px) and (max-width:640px) {
-  .service { display:flex; gap:6px; font-size:11px }
-  header .cb-btn { padding:0 10px }
-  header > div { gap:10px }
+@media (min-width: 365px) and (max-width: 640px) {
+  .service {
+    display: flex;
+    gap: 6px;
+    font-size: 11px;
+  }
+  header .cb-btn {
+    padding: 0 10px;
+  }
+  header > div {
+    gap: 10px;
+  }
 }
-@media (max-width:364px) {
-  .input-grid { grid-template-columns:1fr }
+@media (max-width: 364px) {
+  .input-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+html[lang="fr"] .cb-tile h2 {
+  line-height: 1.22;
+}
+html[lang="fr"] .field > span {
+  min-height: 2.9em;
+  display: flex;
+  align-items: end;
+}
+html[lang="fr"] .field:has(select, input[type="date"]) > span {
+  min-height: 0;
+}
+html[lang="fr"] .context {
+  row-gap: 5px;
+}
+@media (max-width: 740px) {
+  .brand img {
+    width: 125px;
+  }
+  header .service {
+    display: none;
+  }
+  header > div {
+    gap: 8px;
+  }
+  .page-heading .cb-btn {
+    font-size: 13px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 490px) {
+  header .github span,
+  header .github svg:last-child {
+    display: none;
+  }
+  header .github {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .brand img {
+    width: clamp(110px, 34vw, 148px);
+  }
+  html[lang="fr"] .cb-tile h2 {
+    font-size: 12px;
+  }
+  html[lang="fr"] .cb-tile {
+    gap: 9px;
+  }
+  html[lang="fr"] .readout {
+    gap: 7px;
+  }
+}
+@media (max-width: 380px) {
+  html[lang="fr"] .page-heading .cb-btn {
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  html[lang="fr"] .page-heading .cb-btn svg {
+    display: none;
+  }
+  .cb-scroll:has(.scenario) {
+    padding: 16px;
+  }
 }

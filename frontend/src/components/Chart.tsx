@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { useState } from "react";
 import { motion } from "motion/react";
 import type { Hour } from "../types";
@@ -5,9 +6,10 @@ import { Segmented, EXPO } from "./ui/corbel-sales-dashboard";
 const modes = [
   { id: "energy", label: "Energy" },
   { id: "battery", label: "Battery" },
-];
+] as const;
 const time = (n: number) => String(n).padStart(2, "0") + ":00";
 export default function Chart({ rows }: { rows: Hour[] }) {
+  const { t, number, fr } = useLanguage();
   const [mode, setMode] = useState("energy");
   const [hour, setHour] = useState(12);
   const [hover, setHover] = useState<number | null>(null);
@@ -24,24 +26,24 @@ export default function Chart({ rows }: { rows: Hour[] }) {
   const keys = battery
     ? (["battery_pct"] as const)
     : (["pv_kwh", "demand_kwh", "unmet_kwh"] as const);
-  const names = ["Solar", "Demand", "Unserved"];
+  const names = [t("Solar"), t("Demand"), t("Unserved")];
   const describe = (r: Hour) =>
     keys
       .map(
         (k, j) =>
           (battery ? "Charge" : names[j]) +
           " " +
-          r[k].toFixed(2) +
+          number(r[k], 2) +
           (battery ? "%" : " kWh"),
       )
       .join(", ");
   return (
     <>
       <div className="panel-heading">
-        <h3>{battery ? "Battery charge" : "Production & demand"}</h3>
+        <h3>{battery ? t("Battery charge") : t("Production & demand")}</h3>
         <Segmented
-          label="Chart view"
-          items={modes}
+          label={t("Chart view")}
+          items={modes.map((x) => ({ ...x, label: t(x.label) }))}
           value={mode}
           onChange={setMode}
           small
@@ -54,12 +56,14 @@ export default function Chart({ rows }: { rows: Hour[] }) {
             {battery ? "Charge" : names[j]}
           </span>
         ))}
-        <span className="ml-auto">{battery ? "%" : "kWh"} · EAT</span>
+        <span className="ml-auto">
+          {battery ? "%" : "kWh"} · {fr ? "UTC+3" : "EAT"}
+        </span>
       </div>
       <div className="plot">
         {[0, 1, 2, 3, 4].map((i) => (
           <div className="gridline" key={i} style={{ bottom: i * 25 + "%" }}>
-            <span>{Number(((i * max) / 4).toFixed(2))}</span>
+            <span>{number(Number(((i * max) / 4).toFixed(2)))}</span>
           </div>
         ))}
         <div className="columns" onPointerLeave={() => setHover(null)}>
@@ -109,7 +113,7 @@ export default function Chart({ rows }: { rows: Hour[] }) {
         {keys.map((k, j) => (
           <span key={k}>
             <i className={"series" + j} />
-            {rows[active][k].toFixed(2)} {battery ? "%" : "kWh"}
+            {number(rows[active][k], 2)} {battery ? "%" : "kWh"}
           </span>
         ))}
       </div>

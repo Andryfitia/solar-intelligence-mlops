@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { useState } from "react";
 import {
   BatteryMedium,
@@ -20,7 +21,7 @@ import {
   EXPO,
 } from "./ui/corbel-sales-dashboard";
 import Chart from "./Chart";
-const fmt = (n: number) => n.toFixed(1);
+
 export default function Results({
   forecast,
   scenario,
@@ -28,6 +29,16 @@ export default function Results({
   forecast: Forecast;
   scenario: Scenario;
 }) {
+  const {
+    t,
+    number,
+    fr,
+    lang,
+    fromApi,
+    unit: localUnit,
+    recommendation,
+  } = useLanguage();
+  const fmt = (n: number) => number(n, 1);
   const { summary: s, hourly: rows } = forecast;
   const [expanded, setExpanded] = useState(-1);
   const series = (key: "pv_kwh" | "demand_kwh" | "irradiance_wm2") => {
@@ -48,7 +59,9 @@ export default function Results({
       tone: "sky",
       value: s.pv_kwh,
       unit: "kWh",
-      detail: s.peak_solar_kw.toFixed(2) + " kW peak output",
+      detail:
+        number(s.peak_solar_kw, 2) +
+        (fr ? " kW au pic de production" : " kW peak output"),
       data: series("pv_kwh"),
     },
     {
@@ -57,7 +70,9 @@ export default function Results({
       tone: "mint",
       value: s.demand_kwh,
       unit: "kWh",
-      detail: s.peak_demand_kw.toFixed(2) + " kW peak load",
+      detail:
+        number(s.peak_demand_kw, 2) +
+        (fr ? " kW au pic de demande" : " kW peak load"),
       data: series("demand_kwh"),
     },
     {
@@ -67,8 +82,8 @@ export default function Results({
       value: s.final_soc_pct,
       unit: "%",
       detail: scenario.battery_kwh
-        ? fmt(s.minimum_soc_pct) + "% daily minimum"
-        : "No battery installed",
+        ? fmt(s.minimum_soc_pct) + (fr ? " % au minimum" : "% daily minimum")
+        : t("No battery installed"),
     },
     {
       label: "Peak sun hours",
@@ -78,14 +93,14 @@ export default function Results({
       unit: "h",
       detail:
         Math.round(Math.max(...rows.map((r) => r.irradiance_wm2))) +
-        " W/m² peak irradiance",
+        (fr ? " W/m² au maximum" : " W/m² peak irradiance"),
       data: series("irradiance_wm2"),
     },
   ];
   return (
     <>
       {forecast.weather_warning && (
-        <p className="notice">{forecast.weather_warning}</p>
+        <p className="notice">{fromApi(forecast.weather_warning)}</p>
       )}
       <div className="tiles">
         {metrics.map(
@@ -100,11 +115,11 @@ export default function Results({
             >
               <h2>
                 <Icon size={17} />
-                {label}
+                {fromApi(label)}
               </h2>
               <div className="figure">
                 <strong>
-                  <Count value={value} format={fmt} />
+                  <Count key={lang} value={value} format={fmt} />
                   <small>{unit}</small>
                 </strong>
                 <div aria-hidden className="mini">
@@ -126,14 +141,14 @@ export default function Results({
         </Land>
         <Land className="panel coverage" i={3}>
           <div className="panel-heading">
-            <h3>Energy coverage</h3>
+            <h3>{t("Energy coverage")}</h3>
             <span className="tag">
               {s.shortage_hours
-                ? s.shortage_hours + " h shortfall"
-                : "Fully covered"}
+                ? s.shortage_hours + (fr ? " h de déficit" : " h shortfall")
+                : t("Fully covered")}
             </span>
           </div>
-          <Gauge score={s.coverage_pct} />
+          <Gauge key={lang} score={s.coverage_pct} />
           <div className="balance">
             {(
               [
@@ -144,9 +159,9 @@ export default function Results({
                 ["Storage losses", s.loss_kwh],
               ] as const
             ).map(([label, n]) => (
-              <div key={label}>
-                <span>{label}</span>
-                <b>{n.toFixed(2)} kWh</b>
+              <div key={fromApi(label)}>
+                <span>{fromApi(label)}</span>
+                <b>{number(n, 2)} kWh</b>
               </div>
             ))}
           </div>
@@ -154,7 +169,7 @@ export default function Results({
       </div>
       <div className="analysis lower">
         <Land className="panel" i={4}>
-          <h3>Recommendations</h3>
+          <h3>{t("Recommendations")}</h3>
           {forecast.recommendations.map((r, i) => (
             <div key={i} className="rec">
               <button
@@ -168,7 +183,7 @@ export default function Results({
                 ) : (
                   <Info size={17} />
                 )}
-                {r.title}
+                {fromApi(r.title)}
                 <ChevronDown className="ml-auto" size={16} />
               </button>
               <AnimatePresence>
@@ -178,7 +193,7 @@ export default function Results({
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                   >
-                    <p>{r.detail}</p>
+                    <p>{recommendation(r, s)}</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -186,24 +201,27 @@ export default function Results({
           ))}
         </Land>
         <Land i={5} className="panel">
-          <h3>Forecast inputs</h3>
+          <h3>{t("Forecast inputs")}</h3>
           <div className="balance">
             {[
-              ["PV capacity", scenario.pv_kwp + " kWp"],
-              ["Battery capacity", scenario.battery_kwh + " kWh"],
-              ["Initial charge", scenario.initial_soc_pct + "%"],
-              ["Reserve", scenario.reserve_pct + "%"],
+              ["PV capacity", number(scenario.pv_kwp) + " " + localUnit("kWp")],
+              ["Battery capacity", number(scenario.battery_kwh) + " kWh"],
+              [
+                "Initial charge",
+                number(scenario.initial_soc_pct) + (fr ? " %" : "%"),
+              ],
+              ["Reserve", number(scenario.reserve_pct) + (fr ? " %" : "%")],
             ].map(([k, v]) => (
               <div key={k}>
-                {k}
+                {fromApi(k)}
                 <b>{v}</b>
               </div>
             ))}
           </div>
-          <p className="muted">{forecast.weather_source}</p>
+          <p className="muted">{fromApi(forecast.weather_source)}</p>
         </Land>
       </div>
-      <p className="muted">{forecast.disclaimer}</p>
+      <p className="muted">{fromApi(forecast.disclaimer)}</p>
     </>
   );
 }

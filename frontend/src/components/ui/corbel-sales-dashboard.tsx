@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 // Adapted from Corbel by Code and Chill (21st.dev/@codeandchill/components/corbel-sales-dashboard).
 import {
   useRef,
@@ -271,6 +272,7 @@ export function Equaliser({
 }
 
 export function Gauge({ score }: { score: number }) {
+  const { t, fr, number } = useLanguage();
   const id = useId().replace(/:/g, "");
   const reduce = useReducedMotion();
   const v = useMotionValue(0);
@@ -298,7 +300,7 @@ export function Gauge({ score }: { score: number }) {
     v,
     (x) => 125 - 90 * Math.sin(Math.PI - (x / 100) * Math.PI),
   );
-  const txt = useTransform(v, (x) => x.toFixed(1) + "%");
+  const txt = useTransform(v, (x) => number(x, 1) + (fr ? " %" : "%"));
   const [lit, setLit] = useState(-1);
   useMotionValueEvent(v, "change", (x) => {
     const n = x > 0.5 ? Math.round((x / 100) * (TICKS - 1)) : -1;
@@ -310,7 +312,7 @@ export function Gauge({ score }: { score: number }) {
         viewBox="0 0 240 136"
         className="block h-auto w-full overflow-visible"
         role="img"
-        aria-label={`Demand coverage ${score} of 100`}
+        aria-label={t("Demand coverage") + " " + number(score, 1) + "%"}
       >
         <defs>
           <linearGradient id={`${id}g`} x1="0" x2="1" y1="0" y2="0">
@@ -368,7 +370,7 @@ export function Gauge({ score }: { score: number }) {
             {txt}
           </motion.b>
         </p>
-        <small className="cb-faint text-xs">of demand served</small>
+        <small className="cb-faint text-xs">{t("of demand served")}</small>
       </div>
     </div>
   );
@@ -414,6 +416,7 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const { t } = useLanguage();
   const closeRef = useRef<HTMLButtonElement>(null);
   const back = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -451,7 +454,7 @@ export function Sheet({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={typeof title === "string" ? title : "Details"}
+            aria-label={typeof title === "string" ? title : t("Details")}
             className="cb-float absolute bottom-3 right-3 top-3 flex w-[min(460px,calc(100vw-24px))] flex-col overflow-hidden rounded-[28px] max-sm:inset-0 max-sm:w-full max-sm:rounded-none"
             initial={{ x: "105%" }}
             animate={{ x: 0 }}
@@ -466,7 +469,7 @@ export function Sheet({
                 ref={closeRef}
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("Close")}
                 className="cb-muted ml-auto grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
               >
                 <X size={18} aria-hidden="true" />
@@ -494,6 +497,7 @@ export function PalettePicker({
   value: CorbelPalette;
   onChange: (p: CorbelPalette) => void;
 }) {
+  const { fromApi } = useLanguage();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (i: number) => (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const d =
@@ -540,7 +544,7 @@ export function PalettePicker({
                 <i key={c} style={{ background: c }} />
               ))}
             </span>
-            {p.label}
+            {fromApi(p.label)}
             <AnimatePresence initial={false}>
               {on && (
                 <motion.span

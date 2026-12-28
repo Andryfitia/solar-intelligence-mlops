@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { useCallback, useEffect, useState, useRef } from "react";
 import {
   Activity,
@@ -24,7 +25,7 @@ import {
   EXPO,
   type CorbelPalette,
 } from "@/components/ui/corbel-sales-dashboard";
-import { api, apiUrl } from "./api";
+import { api, apiUrl, ApiError } from "./api";
 import type { Config, Scenario, Forecast, Model, Drift } from "./types";
 import Results from "./components/Results";
 import ModelPanel, { PipelinePanel } from "./components/ModelPanel";
@@ -55,14 +56,6 @@ const defaults: Scenario = {
   max_discharge_kw: 5,
 };
 
-const dateText = (d: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(d + "T12:00:00Z"));
 const nav = [
   { id: "overview", title: "Energy overview", icon: LayoutGrid },
   { id: "models", title: "Models & monitoring", icon: Activity },
@@ -72,6 +65,7 @@ type Page = (typeof nav)[number]["id"];
 
 const repo = "https://github.com/Andryfitia/solar-intelligence-mlops";
 function App() {
+  const { t, lang, setLang, date, fr, profile } = useLanguage();
   const [theme, setTheme] = useState(
     () => localStorage.getItem("helio-theme") || "light",
   );
@@ -89,7 +83,7 @@ function App() {
   const [model, setModel] = useState<Model | null>(null);
   const [drift, setDrift] = useState<Drift | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<number | null>(null);
   const [connected, setConnected] = useState(false);
   const wasLoaded = useRef(false);
 
@@ -100,7 +94,7 @@ function App() {
   const close = useCallback(() => setSheet(null), []);
   async function predict(input: Scenario) {
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       const result = await api<Forecast>("/api/v1/forecast", {
         method: "POST",
@@ -114,7 +108,7 @@ function App() {
       window.scrollTo(0, 0);
     } catch (e) {
       setConnected(false);
-      setError(e instanceof Error ? e.message : "Prediction failed");
+      setError(e instanceof ApiError ? e.status : -1);
     } finally {
       setLoading(false);
     }
@@ -145,12 +139,29 @@ function App() {
       "temperature_c",
       "irradiance_wm2",
     ] as const;
+    const sep = fr ? ";" : ",";
+    const headers = fr
+      ? [
+          "Horodatage",
+          "Production solaire (kWh)",
+          "Demande (kWh)",
+          "Besoin non couvert (kWh)",
+          "Batterie (%)",
+          "Surplus inutilisé (kWh)",
+          "Température (°C)",
+          "Rayonnement (W/m²)",
+        ]
+      : keys;
     const csv = [
-      keys.join(","),
-      ...forecast.hourly.map((r) => keys.map((k) => r[k]).join(",")),
-    ].join("\n");
+      headers.join(sep),
+      ...forecast.hourly.map((r) =>
+        keys.map((k) => (fr ? String(r[k]).replace(".", ",") : r[k])).join(sep),
+      ),
+    ].join("\r\n");
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.href = URL.createObjectURL(
+      new Blob([fr ? "\uFEFF" : "", csv], { type: "text/csv" }),
+    );
     a.download = "helio-" + forecast.site.id + "-" + forecast.date + ".csv";
     a.click();
     setExported(true);
@@ -170,16 +181,18 @@ function App() {
   };
   const failure = error && (
     <div role="alert" className="notice">
-      {error}
+      {error === 422
+        ? t("Please check the scenario values and date.")
+        : t("Forecast unavailable. Check your connection and try again.")}
       <button
         className="cb-btn"
         disabled={loading}
         onClick={() => {
           reports();
-          void predict(applied);
+          void predict(sheet === "scenario" ? scenario : applied);
         }}
       >
-        Retry
+        {t("Retry")}
       </button>
     </div>
   );
@@ -201,7 +214,7 @@ function App() {
         </div>
         <div inert={!!sheet}>
           <motion.nav
-            aria-label="Workspace"
+            aria-label={t("Workspace")}
             className="dock"
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -211,12 +224,12 @@ function App() {
               <button
                 key={id}
                 aria-current={page === id ? "page" : undefined}
-                aria-label={title}
+                aria-label={t(title)}
                 onClick={() => change(id)}
                 className="cb-dock-btn"
               >
                 <Icon size={19} />
-                <span className="cb-tipr">{title}</span>
+                <span className="cb-tipr">{t(title)}</span>
               </button>
             ))}
             <i />
@@ -225,69 +238,82 @@ function App() {
               target="_blank"
               rel="noreferrer"
               className="cb-dock-btn"
-              aria-label="API reference"
+              aria-label={t("API reference")}
             >
               <BookOpen size={19} />
-              <span className="cb-tipr">API reference</span>
+              <span className="cb-tipr">{t("API reference")}</span>
             </a>
             <button
               className="cb-dock-btn"
-              aria-label="Appearance"
+              aria-label={t("Appearance")}
               onClick={() => setSheet("appearance")}
             >
               <Palette size={19} />
-              <span className="cb-tipr">Appearance</span>
+              <span className="cb-tipr">{t("Appearance")}</span>
             </button>
             <button
               className="cb-dock-btn"
-              aria-label="Toggle color theme"
+              aria-label={t("Toggle color theme")}
               onClick={() => setTheme(theme === "light" ? "dark" : "light")}
             >
               {themeIcon}
-              <span className="cb-tipr">Switch theme</span>
+              <span className="cb-tipr">{t("Switch theme")}</span>
             </button>
           </motion.nav>
           <main className="workspace">
             <header className="flex items-center justify-between gap-3">
               <button className="brand" onClick={() => change("overview")}>
-                <svg viewBox="0 0 40 40" width="34" aria-hidden>
-                  {Array.from({ length: 20 }, (_, i) => (
-                    <path
-                      key={i}
-                      transform={"rotate(" + i * 18 + " 20 20)"}
-                      d="M20 1v10"
-                      stroke="currentColor"
-                      strokeWidth="3.1"
-                    />
-                  ))}
-                </svg>
-                Helio
+                <img
+                  src="/helio-aluminium.svg"
+                  alt="HELIO"
+                  width="156"
+                  height="38"
+                />
               </button>
               <div className="flex items-center gap-4">
+                <div
+                  className="language"
+                  role="group"
+                  aria-label={t("Language")}
+                >
+                  {(["fr", "en"] as const).map((code) => (
+                    <button
+                      type="button"
+                      key={code}
+                      lang={code}
+                      aria-label={code === "fr" ? "Français" : "English"}
+                      aria-pressed={lang === code}
+                      onClick={() => setLang(code)}
+                    >
+                      {code.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
                 <span className="service">
                   <i className={connected ? "ready" : ""} />
                   {loading
-                    ? "Calculating"
+                    ? t("Calculating")
                     : connected
-                      ? "Model ready"
-                      : "Offline"}
+                      ? t("Model ready")
+                      : t("Offline")}
                 </span>
                 <a
-                  className="cb-btn cb-btn-sm"
+                  aria-label="GitHub"
+                  className="cb-btn cb-btn-sm github"
                   href={repo}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Code2 size={16} /> GitHub
+                  <Code2 size={16} /> <span>GitHub</span>
                   <ArrowUpRight size={14} />
                 </a>
               </div>
             </header>
             {reportsError && (
               <div className="notice">
-                Some model data could not load.
+                {t("Some model data could not load.")}
                 <button onClick={reports} className="cb-btn">
-                  Retry
+                  {t("Retry")}
                 </button>
               </div>
             )}
@@ -303,7 +329,7 @@ function App() {
                   <div className="content-stack">
                     <div className="page-heading">
                       <div>
-                        <h1>Energy overview</h1>
+                        <h1>{t("Energy overview")}</h1>
                         <button
                           className="context"
                           onClick={edit}
@@ -312,12 +338,10 @@ function App() {
                           <MapPin size={15} />
                           {forecast?.site.name || "Antananarivo"}
                           <span>·</span>
-                          {config?.profiles.find(
-                            (p) => p.id === applied.profile,
-                          )?.name || applied.profile}
+                          {profile(applied.profile)}
                           <span>·</span>
                           <CalendarDays size={14} />
-                          {dateText(applied.date)}
+                          {date(applied.date, true)}
                         </button>
                       </div>
                       <div className="flex gap-2">
@@ -331,7 +355,7 @@ function App() {
                           ) : (
                             <Download size={16} />
                           )}
-                          {exported ? "Saved" : "Export CSV"}
+                          {exported ? t("Saved") : t("Export CSV")}
                         </button>
                         <button
                           className="cb-btn cb-btn-ink"
@@ -339,17 +363,17 @@ function App() {
                           disabled={loading}
                         >
                           <SlidersHorizontal size={16} />
-                          Edit scenario
+                          {t("Edit scenario")}
                         </button>
                       </div>
                     </div>
-                    {failure}
+                    {sheet !== "scenario" && failure}
                     {forecast ? (
                       <Results forecast={forecast} scenario={applied} />
                     ) : loading ? (
                       <div role="status" className="panel empty">
                         <RefreshCw className="animate-spin" size={21} />
-                        Preparing your 24-hour forecast…
+                        {t("Preparing your 24-hour forecast…")}
                       </div>
                     ) : null}
                   </div>
@@ -367,14 +391,14 @@ function App() {
                 rel="noreferrer"
                 href={apiUrl("/openapi.json")}
               >
-                OpenAPI schema ↗
+                {t("OpenAPI schema ↗")}
               </a>
             </footer>
           </main>
         </div>
         <Sheet
           open={!!sheet}
-          title={sheet === "scenario" ? "Edit scenario" : "Appearance"}
+          title={sheet === "scenario" ? t("Edit scenario") : t("Appearance")}
           onClose={close}
         >
           {sheet === "scenario" ? (
@@ -391,17 +415,17 @@ function App() {
             </>
           ) : (
             <>
-              <h3>Theme</h3>
+              <h3>{t("Theme")}</h3>
               <Segmented
-                label="Theme"
+                label={t("Theme")}
                 value={theme}
                 onChange={setTheme}
                 items={[
-                  { id: "light", label: "Light" },
-                  { id: "dark", label: "Dark" },
+                  { id: "light", label: t("Light") },
+                  { id: "dark", label: t("Dark") },
                 ]}
               />
-              <h3 id="cb-set-pal">Palette</h3>
+              <h3 id="cb-set-pal">{t("Palette")}</h3>
               <PalettePicker value={palette} onChange={setPalette} />
             </>
           )}
