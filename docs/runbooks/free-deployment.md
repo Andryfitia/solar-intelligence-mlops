@@ -19,7 +19,7 @@ Visit https://dashboard.render.com/ and sign in with your GitHub account.
 Create a **Web Service** from Andryfitia/solar-intelligence-mlops. Select **Docker**, branch main, root directory blank, instance type **Free**. Set these environment variables:
 
 - PORT = 7860
-- HELIO_CORS_ORIGINS = https://anf001-helio-solar-intelligence.hf.space
+- HELIO_CORS_ORIGINS = https://anf001-helio-solar-intelligence.hf.space,https://anf001-helio-solar-intelligence.static.hf.space
 
 The existing Dockerfile builds the React dashboard and serves it and the FastAPI model. Set health check path to /health. You can also import render.yaml as a Blueprint, checking that the selected plan is Free. No paid hardware is required for this route.
 
@@ -35,7 +35,7 @@ You already authenticated to Hugging Face. From the Helio project root:
 
 Use the real Render URL from the dashboard. The script verifies backend readiness, builds the React frontend with that public API URL in an isolated output folder, creates/updates a public Static Space, uploads the built files, and updates the local README. Commit/push the README after successful publication.
 
-It is essential to set the Render CORS origin to the Space's actual application host. If you change the Space name, update HELIO_CORS_ORIGINS. The OpenAPI and Swagger links in the dashboard point to the real API host.
+It is essential to set the Render CORS origin to the Space's actual application host (`https://anf001-helio-solar-intelligence.static.hf.space` for this Static Space). For an existing Render service, update the environment variable in its dashboard and redeploy; editing `render.yaml` alone may not update an independently created service. If you change the Space name, update HELIO_CORS_ORIGINS. The OpenAPI and Swagger links in the dashboard point to the real API host.
 
 ## 4. Submit
 

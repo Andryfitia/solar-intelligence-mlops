@@ -9,4 +9,4 @@ services:
       - key: PORT
         value: "7860"
       - key: HELIO_CORS_ORIGINS
-        value: "https://anf001-helio-solar-intelligence.hf.space"
+        value: "https://anf001-helio-solar-intelligence.hf.space,https://anf001-helio-solar-intelligence.static.hf.space"

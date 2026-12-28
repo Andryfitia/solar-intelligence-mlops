@@ -2,9 +2,9 @@
 
 The assignment asks for three items.
 
-1. **Capture pipeline / architecture complete.** Submit `docs/architecture/helio-pipeline.png` and a screenshot of the successfully executed DVC pipeline if desired. The architecture image is generated from the actual implementation.
+1. **Capture pipeline / architecture complete.** Submit `docs/architecture/helio-pipeline-free.png` and a screenshot of the successfully executed DVC pipeline if desired. The architecture image is generated from the actual implementation.
 2. **Repository with AI source and API endpoint.** Provide the public GitHub repository link and show `src/training/train.py`, `dvc.yaml`, `dvc.lock`, `api/main.py` and deployed Swagger UI. Demonstrate POST /api/v1/forecast.
-3. **Final deployed link.** Provide the public Hugging Face Space URL after status becomes Running.
+3. **Final deployed link.** [Hugging Face Static Space](https://huggingface.co/spaces/ANF001/helio-solar-intelligence) calls [FastAPI on Render](https://helio-solar-intelligence.onrender.com/docs).
 
 ## Presentation (5 minutes)
 
@@ -21,3 +21,5 @@ The assignment asks for three items.
 - `dvc metrics show` presents evaluation and monitoring metrics.
 - Open MLflow with Start-MLflow.cmd and navigate to http://127.0.0.1:5000.
 - `reports/figures/evaluation.png` plots held-out simulated labels and predictions.
+
+[Public forecast captured in Chrome](../architecture/forecast.png)

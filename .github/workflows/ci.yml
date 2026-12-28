@@ -54,3 +54,38 @@ jobs:
             reports/metrics/
             reports/figures/
             dvc.lock
+  publish:
+    needs: pipeline
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: helio-space
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: python -m pip install huggingface-hub==1.33.0
+      - name: Verify Render and release dashboard to Spaces
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -eu
+          api=https://helio-solar-intelligence.onrender.com
+          curl --retry 6 --retry-all-errors --retry-delay 10 --max-time 60 -fsS "$api/health"
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "Skipped superseded release"
+            exit 0
+          fi
+          python scripts/publish_static_space.py --api-url "$api" --repo ANF001/helio-solar-intelligence

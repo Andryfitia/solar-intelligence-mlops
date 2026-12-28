@@ -33,14 +33,15 @@ def check_backend(base,origin):
     request=Request(base+"/api/v1/forecast",method="OPTIONS",headers={"Origin":origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"})
     try:
         with urlopen(request,timeout=30) as response:
-            if response.headers.get("Access-Control-Allow-Origin") not in (origin,"*"):
+            if response.headers.get("Access-Control-Allow-Origin") != origin:
                 raise ValueError("CORS origin not authorized")
     except (HTTPError,ValueError) as exc:
         raise SystemExit(f"Set HELIO_CORS_ORIGINS={origin} on your backend, then redeploy.") from exc
     request=Request(base+"/api/v1/forecast",data=b'{"site":"antananarivo","daily_kwh":8}',headers={"Content-Type":"application/json","Origin":origin})
     with urlopen(request,timeout=45) as response:
         data=json.load(response)
-        assert response.headers.get("Access-Control-Allow-Origin") in (origin,"*")
+        if response.headers.get("Access-Control-Allow-Origin") != origin:
+            raise SystemExit("Unexpected CORS origin")
     if len(data["hourly"])!=24:
         raise SystemExit("Backend returned an invalid forecast")
     print("API and browser CORS preflight verified. Model",health["model_version"])
@@ -79,17 +80,16 @@ def main():
     parts=repo.split("/")
     if len(parts)!=2:
         raise SystemExit("Space repo must be account/name")
-    origin=f"https://{parts[0].lower()}-{parts[1].lower()}.hf.space"
-    check_backend(base,origin)
-    api.create_repo(repo_id=repo,repo_type="space",space_sdk="static",private=False,exist_ok=True)
+    origin=f"https://{parts[0].lower()}-{parts[1].lower()}.static.hf.space"
+    if not os.environ.get("GITHUB_ACTIONS"):
+        api.create_repo(repo_id=repo,repo_type="space",space_sdk="static",private=False,exist_ok=True)
     info=api.space_info(repo)
     if info.private or info.sdk not in ("static",None):
         raise SystemExit("Existing Space must be public and use the Static SDK.")
     host=info.host or origin
     if not host.startswith("https://"):
         host="https://"+host
-    if host.rstrip("/")!=origin:
-        check_backend(base,host.rstrip("/"))
+    check_backend(base,host.rstrip("/"))
     with tempfile.TemporaryDirectory(prefix="helio-static-",dir=cache) as folder:
         stage=Path(folder)
         build_frontend(base,stage)
@@ -100,6 +100,15 @@ def main():
             f"- [Source and model pipeline]({GITHUB})\n- [Live REST API]({base}/docs)\n"
             "\nWeather is historical ERA5 data. Electrical targets are simulated for this academic pilot.\n",
             encoding="utf-8")
+        # Spaces injects its own scripts. Match the hashed Vite assets instead.
+        assets = [f"/assets/{p.name}".encode() for p in (stage/"assets").iterdir()
+                  if p.suffix in {".js", ".css"} and p.name.startswith("index-")]
+        if not assets:
+            raise SystemExit("Missing Vite entry assets")
+        revision = os.environ.get("GITHUB_SHA")
+        if revision:
+            with (stage/"README.md").open("a", encoding="utf-8") as readme:
+                readme.write(f"\n[Source revision {revision[:7]}]({GITHUB}/commit/{revision})\n")
         api.upload_folder(repo_id=repo,repo_type="space",folder_path=str(stage),commit_message="Publish HELIO dashboard with live REST API")
     space="https://huggingface.co/spaces/"+repo
     print("Space page:",space)
@@ -107,14 +116,17 @@ def main():
     for _ in range(24):
         try:
             with urlopen(host.rstrip("/")+"/",timeout=20) as response:
-                if b"HELIO" in response.read():
+                html=response.read()
+                if all(asset in html for asset in assets):
                     verified=True
                     break
         except (HTTPError,URLError,TimeoutError):
             pass
         time.sleep(5)
     if not verified:
-        print("Static upload finished; serving is not verified yet. Check the Space page.")
+        raise SystemExit("Space did not serve the uploaded index in time")
+    if os.environ.get("GITHUB_ACTIONS"):
+        print("Verified deployed dashboard:",host)
         return
     readme=ROOT/"README.md"
     lines=readme.read_text(encoding="utf-8").splitlines()

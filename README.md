@@ -16,11 +16,13 @@ HELIO demonstrates the complete machine learning lifecycle, including documented
 
 **GitHub:** [Andryfitia/solar-intelligence-mlops](https://github.com/Andryfitia/solar-intelligence-mlops)
 
-**Live deployment:** Link to the public Hugging Face Space once deployment is complete.
+**Live deployment:** [HELIO on Hugging Face Spaces](https://huggingface.co/spaces/ANF001/helio-solar-intelligence)
+
+**Public API:** [Swagger documentation](https://helio-solar-intelligence.onrender.com/docs)
 
 ## Architecture
 
-![HELIO pipeline architecture](docs/architecture/helio-pipeline.png)
+![HELIO pipeline architecture](docs/architecture/helio-pipeline-free.png)
 
 The executable pipeline is specified in [dvc.yaml](dvc.yaml). Its dependency and output hashes are recorded in `dvc.lock`. The frozen source archive removes the need for a network request to reproduce training.
 
@@ -66,7 +68,7 @@ These metrics are against simulated targets. For demand, 0.0042 MAE is approxima
 | Serving | FastAPI, Pydantic, Uvicorn |
 | Frontend | React, TypeScript, Vite, pnpm, Lucide |
 | Verification | Pytest, GitHub Actions |
-| Deployment | Docker, Hugging Face Spaces |
+| Deployment | Render (Docker / FastAPI), Hugging Face Static Spaces (React) |
 
 ## Local quick start (Windows PowerShell)
 
@@ -129,6 +131,8 @@ docker compose up --build
 
 The container serves dashboard and API on port 7860 using an already trained versioned model. It does not require an online training job. Hugging Face Spaces metadata is at the top of this README.
 
-Hugging Face Docker Spaces now require an eligible paid plan. For a zero-cost academic option, see [Render Docker + Hugging Face Static deployment](docs/runbooks/free-deployment.md).
+The public [Space](https://huggingface.co/spaces/ANF001/helio-solar-intelligence) serves React. It sends `POST /api/v1/forecast` to [FastAPI on Render](https://helio-solar-intelligence.onrender.com/docs). Allow time for a cold start. Render builds the Dockerfile from GitHub using the committed model. The Docker metadata above is for an optional single-container deployment.
 
-To publish after creating/authenticating your account, follow [deployment instructions](docs/runbooks/deployment.md). [Academic submission](docs/runbooks/submission.md) includes a presentation walkthrough.
+[GitHub Actions](https://github.com/Andryfitia/solar-intelligence-mlops/actions/workflows/ci.yml) reproduces training, tests the API and builds and smoke-tests Docker. On main, after CI passes, the publish job checks the public API and CORS, then releases the React bundle using the repository secret `HF_TOKEN` scoped to this Space. Render deploys independently of this job. A new training run does not automatically promote a model. Review and commit the bundle and metrics before release.
+
+[Deployment and recovery](docs/runbooks/free-deployment.md) | [Academic submission](docs/runbooks/submission.md)
