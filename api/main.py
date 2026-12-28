@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import json
+import os
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from api.schemas.forecast import ForecastRequest
 from api.schemas.response import ForecastResponse
@@ -12,6 +14,14 @@ from src.inference.forecast import run_forecast, artifact
 
 app=FastAPI(title="HELIO | Solar Intelligence API",version="1.0.0",
             description="24-hour PV and load scenario forecasts using ML models trained on simulated energy targets with archived Madagascar weather. Includes physical battery simulation.")
+
+# Same-origin Docker mode is the default. Only explicitly configured static origins
+# receive browser access when the frontend is hosted separately.
+cors_origins = [item.strip().rstrip("/") for item in os.getenv("HELIO_CORS_ORIGINS", "").split(",") if item.strip()]
+if cors_origins:
+    app.add_middleware(CORSMiddleware, allow_origins=cors_origins,
+                       allow_methods=["GET", "POST", "OPTIONS"],
+                       allow_headers=["Content-Type"], allow_credentials=False)
 
 @app.get("/health",tags=["System"])
 def health():

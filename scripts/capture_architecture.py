@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import os
+import argparse
 os.environ.setdefault('MPLCONFIGDIR',str(Path(__file__).resolve().parents[1]/'.cache/matplotlib'))
 import matplotlib
 matplotlib.use("Agg")
@@ -10,6 +11,9 @@ from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
 ROOT=Path(__file__).resolve().parents[1]
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--free',action='store_true',help='Render the Render + Hugging Face Static deployment variant')
+    free=parser.parse_args().free
     fig,ax=plt.subplots(figsize=(15,8.6),dpi=160)
     fig.patch.set_facecolor("#f3f6f3"); ax.set_facecolor("#f3f6f3")
     ax.set_xlim(0,15);ax.set_ylim(0,8.6);ax.axis("off")
@@ -33,11 +37,11 @@ def main():
     node(9.16,3.94,2.55,1.08,"MLflow tracking","Parameters, metrics, runs\nModel & report artifacts",fc="#e8f2e9")
     node(12.03,3.94,2.42,1.08,"Versioned bundle","Trusted joblib model\nDVC lock + evaluation",fc="#e8f2e9")
     arrow(7.565,5.65,7.565,5.02);arrow(10.435,5.65,10.435,5.02);arrow(13.24,5.65,13.24,5.02)
-    ax.text(.55,3.33,"SERVING & DEPLOYMENT",fontsize=10,fontweight="bold",color="#24744b")
+    ax.text(.55,3.33,("SERVING & DEPLOYMENT / FREE HOSTING" if free else "SERVING & DEPLOYMENT"),fontsize=10,fontweight="bold",color="#24744b")
     node(.55,1.76,3.14,1.34,"06  FastAPI inference","POST /api/v1/forecast\nML hourly PV + demand profile\nLive weather or climatology")
     node(4.02,1.76,3.14,1.34,"07  Energy simulation","PV-to-load, battery SOC\nLimits, losses, unserved energy\nRules-based recommendations")
     node(7.49,1.76,3.14,1.34,"08  HELIO dashboard","React / TypeScript / Vite\n24h charts, scenarios, metrics\nCSV export + API reference")
-    node(10.96,1.76,3.49,1.34,"09  Docker + Hugging Face","Single container on port 7860\nPublic dashboard and REST API\nGitHub Actions build & test",fc="#e8f2e9")
+    node(10.96,1.76,3.49,1.34,("09  Render + Hugging Face" if free else "09  Docker + Hugging Face"),("Docker API on Render\nReact on HF Static Spaces\nGitHub Actions build & test" if free else "Single container on port 7860\nPublic dashboard and REST API\nGitHub Actions build & test"),fc="#e8f2e9")
     for x in [3.69,7.16,10.63]:arrow(x,2.43,x+.33,2.43)
     ax.plot([13.24,13.24,3.40],[3.94,3.55,3.55],color="#537b65",lw=1.25)
     arrow(3.40,3.55,3.40,3.10)
@@ -45,8 +49,8 @@ def main():
     ax.text(.75,.96,"GIT + DVC  /  REPRODUCIBILITY     -     PYTEST  /  AUTOMATED CHECKS     -     GITHUB ACTIONS  /  CONTINUOUS INTEGRATION",fontsize=10,fontweight="bold",color="#305b43",va="center")
     ax.text(.55,.20,"Weather is historical ERA5 reanalysis. Electricity targets are simulated; predictions support scenario planning, not equipment control.",fontsize=9,color="#53695d")
     out=ROOT/"docs/architecture";out.mkdir(parents=True,exist_ok=True)
-    fig.savefig(out/"helio-pipeline.png",dpi=160,bbox_inches="tight",facecolor=fig.get_facecolor(),pad_inches=.15)
-    fig.savefig(out/"helio-pipeline.svg",bbox_inches="tight",facecolor=fig.get_facecolor(),pad_inches=.15)
+    fig.savefig(out/("helio-pipeline-free.png" if free else "helio-pipeline.png"),dpi=160,bbox_inches="tight",facecolor=fig.get_facecolor(),pad_inches=.15)
+    fig.savefig(out/("helio-pipeline-free.svg" if free else "helio-pipeline.svg"),bbox_inches="tight",facecolor=fig.get_facecolor(),pad_inches=.15)
     plt.close(fig)
     print("Architecture PNG and SVG saved to docs/architecture")
 

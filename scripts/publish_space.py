@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from huggingface_hub import HfApi, get_token
-from huggingface_hub.utils import filter_repo_objects
+from huggingface_hub.utils import filter_repo_objects, HfHubHTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
@@ -102,7 +102,12 @@ def main():
     account=api.whoami()["name"]
     repo=args.repo or f"{account}/helio-solar-intelligence"
     print(f"Publishing HELIO to public Docker Space {repo}")
-    api.create_repo(repo_id=repo,repo_type="space",space_sdk="docker",private=False,exist_ok=True)
+    try:
+        api.create_repo(repo_id=repo,repo_type="space",space_sdk="docker",private=False,exist_ok=True)
+    except HfHubHTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 402:
+            raise SystemExit("Hugging Face requires an eligible paid plan for Docker Spaces. Use the free option in docs/runbooks/free-deployment.md or subscribe voluntarily before retrying.") from None
+        raise
     info=api.space_info(repo)
     if info.private:
         raise SystemExit("This Space is private. Change its visibility to public in Space Settings before submitting.")

@@ -129,4 +129,6 @@ docker compose up --build
 
 The container serves dashboard and API on port 7860 using an already trained versioned model. It does not require an online training job. Hugging Face Spaces metadata is at the top of this README.
 
+Hugging Face Docker Spaces now require an eligible paid plan. For a zero-cost academic option, see [Render Docker + Hugging Face Static deployment](docs/runbooks/free-deployment.md).
+
 To publish after creating/authenticating your account, follow [deployment instructions](docs/runbooks/deployment.md). [Academic submission](docs/runbooks/submission.md) includes a presentation walkthrough.
