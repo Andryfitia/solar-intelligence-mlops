@@ -1,0 +1,22 @@
+{
+  "project": "HELIO",
+  "seed": 42,
+  "timezone": "Indian/Antananarivo",
+  "weather_start": "2024-01-01",
+  "weather_end": "2025-12-31",
+  "validation_start": "2025-07-01",
+  "test_start": "2025-10-01",
+  "sites": [
+    {"id":"antananarivo","name":"Antananarivo","latitude":-18.8792,"longitude":47.5079,"region":"Analamanga"},
+    {"id":"fianarantsoa","name":"Fianarantsoa","latitude":-21.4527,"longitude":47.0858,"region":"Haute Matsiatra"},
+    {"id":"mahajanga","name":"Mahajanga","latitude":-15.7167,"longitude":46.3167,"region":"Boeny"},
+    {"id":"toamasina","name":"Toamasina","latitude":-18.1492,"longitude":49.4023,"region":"Atsinanana"},
+    {"id":"toliara","name":"Toliara","latitude":-23.3500,"longitude":43.6667,"region":"Atsimo-Andrefana"}
+  ],
+  "profiles": [
+    {"id":"household","name":"Household","daily_kwh":8.0,"pv_kwp":4.0,"battery_kwh":8.0},
+    {"id":"school","name":"School","daily_kwh":24.0,"pv_kwp":8.0,"battery_kwh":16.0},
+    {"id":"business","name":"Small business","daily_kwh":32.0,"pv_kwp":10.0,"battery_kwh":24.0},
+    {"id":"community","name":"Community facility","daily_kwh":18.0,"pv_kwp":6.0,"battery_kwh":12.0}
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "method": "Population Stability Index (decile bins)",
+  "reference": "Training weather",
+  "comparison": "Held-out test weather (seasonal backtest)",
+  "reference_rows": 65640,
+  "comparison_rows": 11040,
+  "features": [
+    {
+      "feature": "temperature_2m",
+      "psi": 0.06686,
+      "status": "stable",
+      "reference_mean": 23.721209628275442,
+      "comparison_mean": 24.060597826086955
+    },
+    {
+      "feature": "shortwave_radiation",
+      "psi": 0.02314,
+      "status": "stable",
+      "reference_mean": 222.18857404021938,
+      "comparison_mean": 259.7830615942029
+    },
+    {
+      "feature": "cloud_cover",
+      "psi": 0.02794,
+      "status": "stable",
+      "reference_mean": 52.470353443022546,
+      "comparison_mean": 58.21847826086957
+    },
+    {
+      "feature": "wind_speed_10m",
+      "psi": 0.02425,
+      "status": "stable",
+      "reference_mean": 2.927760968921389,
+      "comparison_mean": 2.7083922101449276
+    }
+  ],
+  "drifted_features": 0,
+  "note": "Thresholds 0.10 and 0.25 are heuristic. Seasonal change is expected; inspect drift before deciding on retraining."
+}

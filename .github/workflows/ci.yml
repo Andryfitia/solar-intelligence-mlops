@@ -1,0 +1,56 @@
+name: HELIO MLOps CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Reproduce training pipeline
+        env:
+          DVC_NO_ANALYTICS: "true"
+          OMP_NUM_THREADS: "2"
+        run: dvc repro --force
+      - name: Test energy balance and REST API
+        run: python -m pytest
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: pnpm --dir frontend build
+      - name: Docker build and smoke test
+        run: |
+          docker build -t helio-ci .
+          docker run -d --name helio-ci -p 7860:7860 helio-ci
+          trap 'docker logs helio-ci; docker stop helio-ci' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:7860/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:7860/health
+          curl -fsS http://localhost:7860/api/v1/forecast/demo > /tmp/forecast.json
+          curl -fsS http://localhost:7860/ > /tmp/index.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: helio-evaluation
+          path: |
+            reports/metrics/
+            reports/figures/
+            dvc.lock

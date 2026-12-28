@@ -1,0 +1,162 @@
+schema: '2.0'
+stages:
+  validate:
+    cmd: python -m src.validation.validate
+    deps:
+    - path: configs/project.json
+      hash: md5
+      md5: d30774fd436bbf905fb2ff2010f4bb9b
+      size: 1156
+    - path: data/raw/weather-source.json
+      hash: md5
+      md5: e4c1a43079fb92e78ddbc41fab3f5874
+      size: 2323
+    - path: data/raw/weather.csv.gz
+      hash: md5
+      md5: 6bdb626fe46352ab293f97eb1109bb7c
+      size: 779804
+    - path: src/common.py
+      hash: md5
+      md5: 84099fe88942edd690759679349a32b5
+      size: 971
+    - path: src/ingestion/weather.py
+      hash: md5
+      md5: 297a9e564858e9d8dfa62cf70aa63fff
+      size: 3441
+    - path: src/validation/validate.py
+      hash: md5
+      md5: 3b6af954f1731a83482208dc712c01d8
+      size: 1942
+    outs:
+    - path: reports/metrics/data-quality.json
+      hash: md5
+      md5: 0f66858faa89fdf66514c9f07c255220
+      size: 207
+  features:
+    cmd: python -m src.features.build
+    deps:
+    - path: configs/project.json
+      hash: md5
+      md5: d30774fd436bbf905fb2ff2010f4bb9b
+      size: 1156
+    - path: data/raw/weather.csv.gz
+      hash: md5
+      md5: 6bdb626fe46352ab293f97eb1109bb7c
+      size: 779804
+    - path: reports/metrics/data-quality.json
+      hash: md5
+      md5: 0f66858faa89fdf66514c9f07c255220
+      size: 207
+    - path: src/common.py
+      hash: md5
+      md5: 84099fe88942edd690759679349a32b5
+      size: 971
+    - path: src/features/build.py
+      hash: md5
+      md5: 8efdda43e4d233ffe8a4594a2227abd0
+      size: 3468
+    outs:
+    - path: data/processed/demand.parquet
+      hash: md5
+      md5: 33b097e56575dbe57774a4a29902f49e
+      size: 5398072
+    - path: data/processed/solar.parquet
+      hash: md5
+      md5: 430f34eeadd1e293f2915c3ec1bfca96
+      size: 1124655
+  train:
+    cmd: python -m src.training.train
+    deps:
+    - path: configs/project.json
+      hash: md5
+      md5: d30774fd436bbf905fb2ff2010f4bb9b
+      size: 1156
+    - path: data/processed/demand.parquet
+      hash: md5
+      md5: 33b097e56575dbe57774a4a29902f49e
+      size: 5398072
+    - path: data/processed/solar.parquet
+      hash: md5
+      md5: 430f34eeadd1e293f2915c3ec1bfca96
+      size: 1124655
+    - path: data/raw/weather-source.json
+      hash: md5
+      md5: e4c1a43079fb92e78ddbc41fab3f5874
+      size: 2323
+    - path: src/common.py
+      hash: md5
+      md5: 84099fe88942edd690759679349a32b5
+      size: 971
+    - path: src/features/build.py
+      hash: md5
+      md5: 8efdda43e4d233ffe8a4594a2227abd0
+      size: 3468
+    - path: src/training/train.py
+      hash: md5
+      md5: 64d00b78503efc409bde95d5e33394ab
+      size: 6283
+    outs:
+    - path: models/production/model.joblib
+      hash: md5
+      md5: c9b73fb9e2cdc799213ace560f0fb0f2
+      size: 206868
+    - path: reports/metrics/demand-holdout.csv
+      hash: md5
+      md5: 71633c9d09c48b88c758182dc3f07268
+      size: 9895
+    - path: reports/metrics/evaluation.json
+      hash: md5
+      md5: 69ea66af7cbe3aeb6bc6c17dfbcd5313
+      size: 2179
+    - path: reports/metrics/solar-holdout.csv
+      hash: md5
+      md5: a23c7db82f53d9b4db6df5356b5fd964
+      size: 7233
+  monitor:
+    cmd: python -m monitoring.drift
+    deps:
+    - path: data/processed/solar.parquet
+      hash: md5
+      md5: 430f34eeadd1e293f2915c3ec1bfca96
+      size: 1124655
+    - path: monitoring/drift.py
+      hash: md5
+      md5: 03c124b9bb2cdb1d03620568f5c90955
+      size: 1800
+    - path: src/common.py
+      hash: md5
+      md5: 84099fe88942edd690759679349a32b5
+      size: 971
+    - path: src/features/build.py
+      hash: md5
+      md5: 8efdda43e4d233ffe8a4594a2227abd0
+      size: 3468
+    outs:
+    - path: reports/metrics/drift.json
+      hash: md5
+      md5: f1e264500a425c278ee1722369f45273
+      size: 1156
+  report:
+    cmd: python -m src.evaluation.report
+    deps:
+    - path: reports/metrics/demand-holdout.csv
+      hash: md5
+      md5: 71633c9d09c48b88c758182dc3f07268
+      size: 9895
+    - path: reports/metrics/evaluation.json
+      hash: md5
+      md5: 69ea66af7cbe3aeb6bc6c17dfbcd5313
+      size: 2179
+    - path: reports/metrics/solar-holdout.csv
+      hash: md5
+      md5: a23c7db82f53d9b4db6df5356b5fd964
+      size: 7233
+    - path: src/evaluation/report.py
+      hash: md5
+      md5: ab1923c8a8e151252b00e4c0a82aff0b
+      size: 1189
+    outs:
+    - path: reports/figures/evaluation.png
+      hash: md5
+      md5: f9c236a397c54c7d9f9d29deebf61fb7
+      size: 234849

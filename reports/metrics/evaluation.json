@@ -1,0 +1,75 @@
+{
+  "version": "489f80df7e47",
+  "sklearn_version": "1.7.2",
+  "dataset": "ERA5 reanalysis, historical meteorological model estimates",
+  "provider": "Open-Meteo Historical Weather API",
+  "weather_rows": 87720,
+  "start": "2024-01-01",
+  "end": "2025-12-31",
+  "validation_start": "2025-07-01",
+  "test_start": "2025-10-01",
+  "target_provenance": "Simulated PV production and normalized demand profiles, conditioned on archived weather.",
+  "solar": {
+    "selected": "HistGradientBoosting",
+    "validation_candidates": {
+      "HistGradientBoosting": {
+        "mae": 0.0047477868785949055,
+        "rmse": 0.009951481163703263,
+        "r2": 0.9980432043225222
+      },
+      "Ridge": {
+        "mae": 0.006182774319045678,
+        "rmse": 0.0118874172092357,
+        "r2": 0.9972078095311059
+      }
+    },
+    "test": {
+      "mae": 0.005763521939365675,
+      "rmse": 0.011597221499654517,
+      "r2": 0.9979070330574265
+    },
+    "hourly_mean_baseline_test": {
+      "mae": 0.05500140408689075,
+      "rmse": 0.09426913858479678,
+      "r2": 0.8617091193986672
+    },
+    "rows": {
+      "train": 65640,
+      "validation": 11040,
+      "test": 11040
+    },
+    "unit": "kWh per kWp per hour"
+  },
+  "demand": {
+    "selected": "HistGradientBoosting",
+    "validation_candidates": {
+      "HistGradientBoosting": {
+        "mae": 0.004251579160300646,
+        "rmse": 0.006140801586028666,
+        "r2": 0.9419222270925061
+      },
+      "Ridge": {
+        "mae": 0.013731832630802339,
+        "rmse": 0.018143535447123747,
+        "r2": 0.4930050203782871
+      }
+    },
+    "test": {
+      "mae": 0.00423518332906268,
+      "rmse": 0.006120309423782431,
+      "r2": 0.9422110624505464
+    },
+    "hourly_mean_baseline_test": {
+      "mae": 0.0046717282318444195,
+      "rmse": 0.006537601777950438,
+      "r2": 0.9340621355206018
+    },
+    "rows": {
+      "train": 262560,
+      "validation": 44160,
+      "test": 44160
+    },
+    "unit": "fraction of daily energy"
+  },
+  "warning": "Metrics compare models with simulated targets. No real-world predictive accuracy has been established."
+}

@@ -1,0 +1,64 @@
+stages:
+  validate:
+    cmd: python -m src.validation.validate
+    deps:
+      - data/raw/weather.csv.gz
+      - data/raw/weather-source.json
+      - configs/project.json
+      - src/common.py
+      - src/validation/validate.py
+      - src/ingestion/weather.py
+    metrics:
+      - reports/metrics/data-quality.json:
+          cache: false
+  features:
+    cmd: python -m src.features.build
+    deps:
+      - reports/metrics/data-quality.json
+      - data/raw/weather.csv.gz
+      - configs/project.json
+      - src/common.py
+      - src/features/build.py
+    outs:
+      - data/processed/solar.parquet
+      - data/processed/demand.parquet
+  train:
+    cmd: python -m src.training.train
+    deps:
+      - data/processed/solar.parquet
+      - data/processed/demand.parquet
+      - data/raw/weather-source.json
+      - configs/project.json
+      - src/common.py
+      - src/features/build.py
+      - src/training/train.py
+    outs:
+      - models/production/model.joblib:
+          cache: false
+      - reports/metrics/solar-holdout.csv:
+          cache: false
+      - reports/metrics/demand-holdout.csv:
+          cache: false
+    metrics:
+      - reports/metrics/evaluation.json:
+          cache: false
+  monitor:
+    cmd: python -m monitoring.drift
+    deps:
+      - data/processed/solar.parquet
+      - src/common.py
+      - src/features/build.py
+      - monitoring/drift.py
+    metrics:
+      - reports/metrics/drift.json:
+          cache: false
+  report:
+    cmd: python -m src.evaluation.report
+    deps:
+      - reports/metrics/evaluation.json
+      - reports/metrics/solar-holdout.csv
+      - reports/metrics/demand-holdout.csv
+      - src/evaluation/report.py
+    outs:
+      - reports/figures/evaluation.png:
+          cache: false

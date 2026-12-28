@@ -1,0 +1,9 @@
+-r requirements.txt
+dvc==3.68.0
+mlflow==3.19.0
+pytest==9.2.0
+httpx==0.28.1
+ruff==0.17.8
+matplotlib==3.11.2
+pyarrow==26.0.1
+huggingface-hub==1.33.0

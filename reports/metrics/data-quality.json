@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "rows": 87720,
+  "sites": 5,
+  "hours_per_site": 17544,
+  "missing": 0,
+  "duplicates": 0,
+  "sha256": "d8e1ee47a31de338cb0c18ce2ba45f3de09c8c7b65be9a137d3383bf063b9167"
+}

@@ -1,0 +1,12 @@
+strict digraph {
+"validate";
+"features";
+"train";
+"monitor";
+"report";
+"validate" -> "features";
+"features" -> "train";
+"features" -> "monitor";
+"train" -> "report";
+}
+

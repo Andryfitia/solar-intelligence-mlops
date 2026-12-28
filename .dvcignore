@@ -1,0 +1,12 @@
+frontend/node_modules
+frontend/dist
+.venv
+.git
+.idea
+mlruns
+mlartifacts
+.pytest_cache
+.cache
+.ruff_cache
+.pnpm-store
+frontend/.idea
