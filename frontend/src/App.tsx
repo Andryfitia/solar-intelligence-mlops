@@ -1,42 +1,413 @@
-import {useEffect,useState,useRef} from 'react';
-import {Activity,ArrowDownToLine,ArrowUpRight,BatteryMedium,BrainCircuit,CheckCircle2,Command,Database,GitBranch,LayoutDashboard,Moon,RefreshCw,Sun,TriangleAlert,Zap,Menu,PanelLeftClose,ExternalLink,Clock3,Info} from 'lucide-react';
-import {api,apiUrl} from './api';
-import type {Config,Scenario,Forecast,Model,Drift} from './types';
-import Chart from './components/Chart';
-import ModelPanel,{PipelinePanel} from './components/ModelPanel';
-import ScenarioForm from './components/ScenarioForm';
-const tomorrow=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Indian/Antananarivo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Date.now()+86400000));return ['year','month','day'].map(t=>parts.find(p=>p.type===t)?.value).join('-')};
-const defaults:Scenario={site:'antananarivo',profile:'household',date:tomorrow(),weather_mode:'typical',pv_kwp:4,battery_kwh:8,daily_kwh:8,initial_soc_pct:55,reserve_pct:15,efficiency:.95,max_charge_kw:5,max_discharge_kw:5};
-const fmt=(n:number,d=1)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
-const dateText=(d:string)=>new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
-const nav=[{id:'overview',title:'Energy overview',icon:LayoutDashboard},{id:'models',title:'Models & monitoring',icon:Activity},{id:'pipeline',title:'MLOps pipeline',icon:GitBranch}] as const;
-type Page=typeof nav[number]['id'];
-function Kpi({title,value,unit,detail,icon:Icon,tone=''}:{title:string;value:string;unit:string;detail:string;icon:typeof Sun;tone?:string}){return <section className={'kpi panel '+tone}><div className="kpi-top"><span>{title}</span><span className="kpi-icon"><Icon size={19}/></span></div><div className="kpi-value">{value}<span>{unit}</span></div><p>{detail}</p></section>}
-function Results({forecast}:{forecast:Forecast}){
- const [chart,setChart]=useState<'energy'|'battery'>('energy');const stats=forecast.summary;
- return <><div className="forecast-heading"><div><h2>{forecast.site.name} <span>·</span> {dateText(forecast.date)}</h2><p>{forecast.weather_source}</p></div><span className="tag good"><span className="status-dot online"/> Model {forecast.model_version.slice(0,8)}</span></div>{forecast.weather_warning&&<div className="notice"><Info size={18}/>{forecast.weather_warning}</div>}
- <div className="kpi-grid"><Kpi title="Solar production" value={fmt(stats.pv_kwh)} unit="kWh" detail={fmt(stats.peak_solar_kw,2)+' kW peak hourly output'} icon={Sun} tone="solar"/><Kpi title="Energy demand" value={fmt(stats.demand_kwh)} unit="kWh" detail={fmt(stats.peak_demand_kw,2)+' kW peak hourly demand'} icon={Zap}/><Kpi title="Demand covered" value={fmt(stats.coverage_pct)} unit="%" detail={fmt(stats.unmet_kwh,2)+' kWh unserved · '+stats.shortage_hours+' h shortfall'} icon={CheckCircle2} tone={stats.risk==='low'?'':'warn'}/><Kpi title="Final battery charge" value={fmt(stats.final_soc_pct,0)} unit="%" detail={fmt(stats.minimum_soc_pct,0)+'% minimum during the day'} icon={BatteryMedium}/></div>
- <div className="analysis-grid"><section className="panel chart-panel"><div className="panel-heading"><div><p className="eyebrow">24-HOUR BREAKDOWN</p><h3>{chart==='energy'?'Production & demand':'Battery state of charge'}</h3></div><div className="segmented"><button className={chart==='energy'?'selected':''} onClick={()=>setChart('energy')}>Energy</button><button className={chart==='battery'?'selected':''} onClick={()=>setChart('battery')}>Battery</button></div></div><div className="chart-legend"><span><i className="legend solar"/> {chart==='energy'?'Solar production':'Battery charge'}</span>{chart==='energy'&&<><span><i className="legend demand"/> Consumption</span><span><i className="legend unmet"/> Unserved demand</span></>}</div><Chart rows={forecast.hourly} mode={chart}/></section>
- <section className="panel balance-panel"><div className="panel-heading"><div><p className="eyebrow">SYSTEM AUTONOMY</p><h3>Energy coverage</h3></div><span className={'tag '+(stats.risk==='low'?'good':'warning')}>{stats.risk==='low'?'Covered':stats.risk==='moderate'?'Partial':'Shortfall'}</span></div><div className="donut" style={{background:`conic-gradient(var(--solar) ${stats.coverage_pct}%, var(--border) 0)`}}><div><strong>{fmt(stats.coverage_pct,0)}<small>%</small></strong><span>of demand served</span></div></div><div className="balance-rows">{[['Direct solar',stats.direct_kwh],['From battery',stats.discharge_output_kwh],['Unused solar',stats.curtailed_kwh],['Storage losses',stats.loss_kwh]].map(([label,value])=><div key={label}><span>{label}</span><strong>{fmt(Number(value))} kWh</strong></div>)}</div></section></div>
- <section className="panel recommendations"><div className="panel-heading"><div><p className="eyebrow">DECISION SUPPORT</p><h3>Recommendations</h3></div><BrainCircuit size={22}/></div><div className="recommendation-grid">{forecast.recommendations.map((r,i)=><div className={'recommendation '+r.level} key={i}><div className="rec-icon">{r.level==='warning'?<TriangleAlert size={18}/>:r.level==='good'?<CheckCircle2 size={18}/>:<Info size={18}/>}</div><div><h4>{r.title}</h4><p>{r.detail}</p></div></div>)}</div></section><div className="footer-note"><Info size={16}/>{forecast.disclaimer}</div></>
-}
-function App(){
- const [theme,setTheme]=useState(()=>localStorage.getItem('helio-theme')||'light');
- const [page,setPage]=useState<Page>('overview');const [sidebar,setSidebar]=useState(()=>window.innerWidth>=850);
- const [config,setConfig]=useState<Config|null>(null);const [scenario,setScenario]=useState<Scenario>(defaults);const [forecast,setForecast]=useState<Forecast|null>(null);const [model,setModel]=useState<Model|null>(null);const [drift,setDrift]=useState<Drift|null>(null);
- const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [connected,setConnected]=useState(false);const wasLoaded=useRef(false);
- useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('helio-theme',theme)},[theme]);
- async function predict(input:Scenario){setLoading(true);setError('');try{const result=await api<Forecast>('/api/v1/forecast',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});setForecast(result);setConnected(true)}catch(e){setError(e instanceof Error?e.message:'Prediction failed');}finally{setLoading(false)}}
- useEffect(()=>{if(wasLoaded.current)return;wasLoaded.current=true;api<Config>('/api/v1/config').then(setConfig).catch(e=>setError(e.message));api<Model>('/api/v1/model').then(setModel).catch(()=>{});api<Drift>('/api/v1/monitoring').then(setDrift).catch(()=>{});void predict(defaults);},[]);
- const reset=()=>{setScenario(defaults);void predict(defaults)};
- const exportCsv=()=>{if(!forecast)return;const keys=['timestamp','pv_kwh','demand_kwh','unmet_kwh','battery_pct','curtailed_kwh','temperature_c','irradiance_wm2'] as const;const csv=[keys.join(','),...forecast.hourly.map(r=>keys.map(k=>r[k]).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='helio-'+forecast.site.id+'-'+forecast.date+'.csv';a.click();URL.revokeObjectURL(a.href)};
- const togglePage=(p:Page)=>{setPage(p);if(window.innerWidth<850)setSidebar(false)};
- return <div className={'shell '+(sidebar?'':'collapsed')}><aside className="sidebar"><div className="brand"><img src="/helio.svg" alt=""/><div><strong>helio<span>.</span></strong><small>SOLAR INTELLIGENCE</small></div><button className="icon-button collapse-button" onClick={()=>setSidebar(false)} aria-label="Collapse navigation"><PanelLeftClose size={19}/></button></div><div className="sidebar-body"><p className="nav-title">WORKSPACE</p>{nav.map(item=><button key={item.id} onClick={()=>togglePage(item.id)} className={'nav-item '+(page===item.id?'active':'')}><item.icon size={19}/><span>{item.title}</span>{page===item.id&&<span className="nav-indicator"/>}</button>)}<p className="nav-title nav-separate">DEVELOPER</p><a className="nav-item" href={apiUrl("/docs")} target="_blank" rel="noreferrer"><Command size={19}/>API reference<ExternalLink size={13} className="nav-external"/></a><a className="nav-item" href={apiUrl("/openapi.json")} target="_blank" rel="noreferrer"><Database size={19}/>OpenAPI schema<ExternalLink size={13} className="nav-external"/></a></div><div className="sidebar-bottom"><div className="project-card"><div className="project-mark"><Sun size={20}/></div><div><strong>Madagascar</strong><small>Energy planning pilot</small></div></div><div className="sidebar-foot"><span className={'status-dot '+(connected?'online':'')}/>{connected?'Model service ready':'Connecting to model'}<span className="version">v1.0</span></div></div></aside>
- <main className="main"><header className="topbar"><div className="crumb"><button className="icon-button" onClick={()=>setSidebar(s=>!s)} aria-label="Toggle navigation"><Menu size={21}/></button><span className="crumb-divider"/><span>Workspace</span><span>/</span><strong>{nav.find(n=>n.id===page)?.title}</strong></div><div className="top-actions"><span className="timezone"><Clock3 size={15}/> EAT · UTC+3</span><button className="icon-button theme-button" onClick={()=>setTheme(theme==='light'?'dark':'light')} aria-label="Toggle color theme">{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button></div></header><div className="main-content">
- {page==='overview'?<div className="content-stack"><div className="page-heading"><div><div className="eyebrow heading-kicker"><span className="tiny-sun"><Sun size={14}/></span> ENERGY PLANNING</div><h1>Energy outlook<span className="heading-dot">.</span></h1><p>Forecast solar production, simulate demand and plan battery autonomy.</p></div><div className="heading-actions"><button className="button secondary" onClick={exportCsv} disabled={!forecast}><ArrowDownToLine size={17}/> Export forecast</button><a className="button secondary desktop-only" href={apiUrl("/docs")} target="_blank" rel="noreferrer">API <ArrowUpRight size={16}/></a></div></div>
- <ScenarioForm config={config} scenario={scenario} setScenario={setScenario} predict={()=>predict(scenario)} reset={reset} loading={loading}/>
- {error&&<div role="alert" className="notice error"><TriangleAlert size={19}/><span>{error}</span><button className="text-button" onClick={()=>predict(scenario)}>Retry</button></div>}
- {forecast?<Results forecast={forecast}/>:<div className="panel empty"><RefreshCw className={loading?'spin':''} size={24}/>{loading?'Loading the trained solar model...':'Run a forecast to see the energy outlook.'}</div>}</div>:page==='models'?<ModelPanel model={model} drift={drift}/>:<PipelinePanel/>}
- </div></main></div>
+import { useCallback, useEffect, useState, useRef } from "react";
+import {
+  Activity,
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  Check,
+  Code2,
+  Download,
+  GitBranch,
+  LayoutGrid,
+  MapPin,
+  Moon,
+  Palette,
+  RefreshCw,
+  SlidersHorizontal,
+  Sun,
+} from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import {
+  Sheet,
+  PalettePicker,
+  Segmented,
+  EXPO,
+  type CorbelPalette,
+} from "@/components/ui/corbel-sales-dashboard";
+import { api, apiUrl } from "./api";
+import type { Config, Scenario, Forecast, Model, Drift } from "./types";
+import Results from "./components/Results";
+import ModelPanel, { PipelinePanel } from "./components/ModelPanel";
+import ScenarioForm from "./components/ScenarioForm";
+const tomorrow = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Indian/Antananarivo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(Date.now() + 86400000));
+  return ["year", "month", "day"]
+    .map((t) => parts.find((p) => p.type === t)?.value)
+    .join("-");
+};
+const defaults: Scenario = {
+  site: "antananarivo",
+  profile: "household",
+  date: tomorrow(),
+  weather_mode: "typical",
+  pv_kwp: 4,
+  battery_kwh: 8,
+  daily_kwh: 8,
+  initial_soc_pct: 55,
+  reserve_pct: 15,
+  efficiency: 0.95,
+  max_charge_kw: 5,
+  max_discharge_kw: 5,
+};
+
+const dateText = (d: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(d + "T12:00:00Z"));
+const nav = [
+  { id: "overview", title: "Energy overview", icon: LayoutGrid },
+  { id: "models", title: "Models & monitoring", icon: Activity },
+  { id: "pipeline", title: "MLOps pipeline", icon: GitBranch },
+] as const;
+type Page = (typeof nav)[number]["id"];
+
+const repo = "https://github.com/Andryfitia/solar-intelligence-mlops";
+function App() {
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("helio-theme") || "light",
+  );
+  const [palette, setPalette] = useState<CorbelPalette>(
+    () => (localStorage.getItem("helio-palette") as CorbelPalette) || "mono",
+  );
+  const [page, setPage] = useState<Page>("overview");
+  const [sheet, setSheet] = useState<"scenario" | "appearance" | null>(null);
+  const [applied, setApplied] = useState(defaults);
+  const [exported, setExported] = useState(false);
+  const [reportsError, setReportsError] = useState(false);
+  const [config, setConfig] = useState<Config | null>(null);
+  const [scenario, setScenario] = useState<Scenario>(defaults);
+  const [forecast, setForecast] = useState<Forecast | null>(null);
+  const [model, setModel] = useState<Model | null>(null);
+  const [drift, setDrift] = useState<Drift | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [connected, setConnected] = useState(false);
+  const wasLoaded = useRef(false);
+
+  useEffect(() => {
+    localStorage.setItem("helio-theme", theme);
+    localStorage.setItem("helio-palette", palette);
+  }, [theme, palette]);
+  const close = useCallback(() => setSheet(null), []);
+  async function predict(input: Scenario) {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api<Forecast>("/api/v1/forecast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      setForecast(result);
+      setApplied(input);
+      setConnected(true);
+      close();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setConnected(false);
+      setError(e instanceof Error ? e.message : "Prediction failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+  function reports() {
+    setReportsError(false);
+    Promise.all([
+      api<Config>("/api/v1/config").then(setConfig),
+      api<Model>("/api/v1/model").then(setModel),
+      api<Drift>("/api/v1/monitoring").then(setDrift),
+    ]).catch(() => setReportsError(true));
+  }
+  useEffect(() => {
+    if (wasLoaded.current) return;
+    wasLoaded.current = true;
+    reports();
+    void predict(defaults);
+  }, []);
+  const exportCsv = () => {
+    if (!forecast) return;
+    const keys = [
+      "timestamp",
+      "pv_kwh",
+      "demand_kwh",
+      "unmet_kwh",
+      "battery_pct",
+      "curtailed_kwh",
+      "temperature_c",
+      "irradiance_wm2",
+    ] as const;
+    const csv = [
+      keys.join(","),
+      ...forecast.hourly.map((r) => keys.map((k) => r[k]).join(",")),
+    ].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "helio-" + forecast.site.id + "-" + forecast.date + ".csv";
+    a.click();
+    setExported(true);
+    window.setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      setExported(false);
+    }, 1600);
+  };
+
+  const change = (id: Page) => {
+    setPage(id);
+    window.scrollTo(0, 0);
+  };
+  const edit = () => {
+    setScenario(applied);
+    setSheet("scenario");
+  };
+  const failure = error && (
+    <div role="alert" className="notice">
+      {error}
+      <button
+        className="cb-btn"
+        disabled={loading}
+        onClick={() => {
+          reports();
+          void predict(applied);
+        }}
+      >
+        Retry
+      </button>
+    </div>
+  );
+  const themeIcon = theme === "light" ? <Moon size={19} /> : <Sun size={19} />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <div
+        className="cb relative isolate min-h-dvh"
+        data-theme={theme}
+        data-palette={palette}
+      >
+        <div
+          className="cb-mesh pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+          aria-hidden
+        >
+          <i />
+          <i />
+          <i />
+        </div>
+        <div inert={!!sheet}>
+          <motion.nav
+            aria-label="Workspace"
+            className="dock"
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.7, ease: EXPO }}
+          >
+            {nav.map(({ id, title, icon: Icon }) => (
+              <button
+                key={id}
+                aria-current={page === id ? "page" : undefined}
+                aria-label={title}
+                onClick={() => change(id)}
+                className="cb-dock-btn"
+              >
+                <Icon size={19} />
+                <span className="cb-tipr">{title}</span>
+              </button>
+            ))}
+            <i />
+            <a
+              href={apiUrl("/docs")}
+              target="_blank"
+              rel="noreferrer"
+              className="cb-dock-btn"
+              aria-label="API reference"
+            >
+              <BookOpen size={19} />
+              <span className="cb-tipr">API reference</span>
+            </a>
+            <button
+              className="cb-dock-btn"
+              aria-label="Appearance"
+              onClick={() => setSheet("appearance")}
+            >
+              <Palette size={19} />
+              <span className="cb-tipr">Appearance</span>
+            </button>
+            <button
+              className="cb-dock-btn"
+              aria-label="Toggle color theme"
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              {themeIcon}
+              <span className="cb-tipr">Switch theme</span>
+            </button>
+          </motion.nav>
+          <main className="workspace">
+            <header className="flex items-center justify-between gap-3">
+              <button className="brand" onClick={() => change("overview")}>
+                <svg viewBox="0 0 40 40" width="34" aria-hidden>
+                  {Array.from({ length: 20 }, (_, i) => (
+                    <path
+                      key={i}
+                      transform={"rotate(" + i * 18 + " 20 20)"}
+                      d="M20 1v10"
+                      stroke="currentColor"
+                      strokeWidth="3.1"
+                    />
+                  ))}
+                </svg>
+                Helio
+              </button>
+              <div className="flex items-center gap-4">
+                <span className="service">
+                  <i className={connected ? "ready" : ""} />
+                  {loading
+                    ? "Calculating"
+                    : connected
+                      ? "Model ready"
+                      : "Offline"}
+                </span>
+                <a
+                  className="cb-btn cb-btn-sm"
+                  href={repo}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Code2 size={16} /> GitHub
+                  <ArrowUpRight size={14} />
+                </a>
+              </div>
+            </header>
+            {reportsError && (
+              <div className="notice">
+                Some model data could not load.
+                <button onClick={reports} className="cb-btn">
+                  Retry
+                </button>
+              </div>
+            )}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={page}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.26, ease: EXPO }}
+              >
+                {page === "overview" ? (
+                  <div className="content-stack">
+                    <div className="page-heading">
+                      <div>
+                        <h1>Energy overview</h1>
+                        <button
+                          className="context"
+                          onClick={edit}
+                          disabled={loading}
+                        >
+                          <MapPin size={15} />
+                          {forecast?.site.name || "Antananarivo"}
+                          <span>·</span>
+                          {config?.profiles.find(
+                            (p) => p.id === applied.profile,
+                          )?.name || applied.profile}
+                          <span>·</span>
+                          <CalendarDays size={14} />
+                          {dateText(applied.date)}
+                        </button>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          className="cb-btn"
+                          onClick={exportCsv}
+                          disabled={!forecast}
+                        >
+                          {exported ? (
+                            <Check size={16} />
+                          ) : (
+                            <Download size={16} />
+                          )}
+                          {exported ? "Saved" : "Export CSV"}
+                        </button>
+                        <button
+                          className="cb-btn cb-btn-ink"
+                          onClick={edit}
+                          disabled={loading}
+                        >
+                          <SlidersHorizontal size={16} />
+                          Edit scenario
+                        </button>
+                      </div>
+                    </div>
+                    {failure}
+                    {forecast ? (
+                      <Results forecast={forecast} scenario={applied} />
+                    ) : loading ? (
+                      <div role="status" className="panel empty">
+                        <RefreshCw className="animate-spin" size={21} />
+                        Preparing your 24-hour forecast…
+                      </div>
+                    ) : null}
+                  </div>
+                ) : page === "models" ? (
+                  <ModelPanel model={model} drift={drift} />
+                ) : (
+                  <PipelinePanel />
+                )}
+              </motion.div>
+            </AnimatePresence>
+            <footer>
+              Helio · Madagascar{" "}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href={apiUrl("/openapi.json")}
+              >
+                OpenAPI schema ↗
+              </a>
+            </footer>
+          </main>
+        </div>
+        <Sheet
+          open={!!sheet}
+          title={sheet === "scenario" ? "Edit scenario" : "Appearance"}
+          onClose={close}
+        >
+          {sheet === "scenario" ? (
+            <>
+              {failure}
+              <ScenarioForm
+                config={config}
+                scenario={scenario}
+                setScenario={setScenario}
+                loading={loading}
+                predict={() => predict(scenario)}
+                reset={() => setScenario(defaults)}
+              />
+            </>
+          ) : (
+            <>
+              <h3>Theme</h3>
+              <Segmented
+                label="Theme"
+                value={theme}
+                onChange={setTheme}
+                items={[
+                  { id: "light", label: "Light" },
+                  { id: "dark", label: "Dark" },
+                ]}
+              />
+              <h3 id="cb-set-pal">Palette</h3>
+              <PalettePicker value={palette} onChange={setPalette} />
+            </>
+          )}
+        </Sheet>
+      </div>
+    </MotionConfig>
+  );
 }
 export default App;
