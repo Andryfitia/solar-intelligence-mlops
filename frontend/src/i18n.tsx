@@ -147,6 +147,7 @@ const french = {
     "Les prévisions météo en direct sont indisponibles pour cette date. La simulation utilise les moyennes historiques.",
   "Scenario estimate with simulated targets; no measured consumption or PV production. Shortage risk describes modeled unserved energy, not a probability.":
     "Ce scénario repose sur des données simulées, sans relevés de consommation ni de production solaire. Le risque de déficit correspond à l’énergie non fournie dans la simulation, sans indiquer de probabilité.",
+  "Compare battery capacity": "Comparer les capacités de stockage",
   "Plan for unserved energy": "Anticiper le déficit énergétique",
   "Shift flexible loads": "Décaler les usages flexibles",
   "Demand covered in this scenario": "Besoins couverts dans ce scénario",
@@ -244,6 +245,11 @@ function translations(lang: Language) {
   function recommendation(r: Recommendation, s: Summary) {
     if (!fr) return r.detail;
     switch (r.title) {
+      case "Compare battery capacity": {
+        if (!r.storage) return r.detail;
+        const b = r.storage;
+        return `À consommation inchangée, une batterie de ${number(b.capacity_kwh, 1)} kWh chargée à ${number(b.initial_soc_pct, 2)} % au départ réduit le déficit simulé de ${energy(b.avoided_kwh)}. Déficit restant de ${energy(b.remaining_kwh)}. L’énergie initiale par rapport à la réserve reste constante.`;
+      }
       case "Plan for unserved energy":
         return `La simulation indique un déficit de ${energy(s.unmet_kwh)} sur ${s.shortage_hours} h. Réduisez les usages non essentiels ou prévoyez une source de secours.`;
       case "Shift flexible loads":

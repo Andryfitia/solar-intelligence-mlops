@@ -27,7 +27,7 @@ function NumberField({
   unit: string;
   min: number;
   max: number;
-  step?: number;
+  step?: number | "any";
 }) {
   return (
     <label className="field">
@@ -51,7 +51,7 @@ const numericFields = [
   ["pv_kwp", "PV capacity", "kWp", 0, 500, 0.1],
   ["daily_kwh", "Daily demand", "kWh", 0.1, 2000, 0.1],
   ["battery_kwh", "Battery capacity", "kWh", 0, 1000, 0.1],
-  ["initial_soc_pct", "Initial battery charge", "%", 0, 100, 1],
+  ["initial_soc_pct", "Initial battery charge", "%", 0, 100, "any"],
 ] as const;
 const advancedFields = [
   ["reserve_pct", "Battery reserve", "%", 0, 100, 1],

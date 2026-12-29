@@ -369,7 +369,14 @@ function App() {
                     </div>
                     {sheet !== "scenario" && failure}
                     {forecast ? (
-                      <Results forecast={forecast} scenario={applied} />
+                      <Results
+                        forecast={forecast}
+                        scenario={applied}
+                        onCompare={(next) => {
+                          setScenario(next);
+                          setSheet("scenario");
+                        }}
+                      />
                     ) : loading ? (
                       <div role="status" className="panel empty">
                         <RefreshCw className="animate-spin" size={21} />

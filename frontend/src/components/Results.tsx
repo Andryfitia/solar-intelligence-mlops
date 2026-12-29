@@ -25,9 +25,11 @@ import Chart from "./Chart";
 export default function Results({
   forecast,
   scenario,
+  onCompare,
 }: {
   forecast: Forecast;
   scenario: Scenario;
+  onCompare: (next: Scenario) => void;
 }) {
   const {
     t,
@@ -195,6 +197,23 @@ export default function Results({
                     exit={{ height: 0, opacity: 0 }}
                   >
                     <p>{recommendation(r, s)}</p>
+                    {r.storage && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          if (!r.storage) return;
+                          setExpanded(-1);
+                          onCompare({
+                            ...scenario,
+                            battery_kwh: r.storage.capacity_kwh,
+                            initial_soc_pct: r.storage.initial_soc_pct,
+                          });
+                        }}
+                      >
+                        {fr ? "Essayer cette capacité" : "Try this capacity"}
+                      </button>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
