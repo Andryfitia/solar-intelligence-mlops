@@ -96,9 +96,11 @@ def main():
         (stage/"README.md").write_text(
             "---\ntitle: HELIO Solar Intelligence\nemoji: ☀️\ncolorFrom: green\ncolorTo: yellow\nsdk: static\napp_file: index.html\npinned: false\n---\n\n"
             "# HELIO — Solar Intelligence MLOps\n\n"
+            f"[Fran\u00e7ais]({GITHUB}) | [English]({GITHUB}/blob/main/README.en.md)\n\n"
+            "HELIO simule la production solaire et la demande \u00e0 partir de donn\u00e9es ERA5 ou de pr\u00e9visions Open-Meteo.\n\n"
             "A public React dashboard connected to the FastAPI inference service hosted on Render.\n\n"
             f"- [Source and model pipeline]({GITHUB})\n- [Live REST API]({base}/docs)\n"
-            "\nWeather is historical ERA5 data. Electrical targets are simulated for this academic pilot.\n",
+            "\nWeather comes from ERA5 or Open-Meteo forecasts. Electrical targets are simulated for this academic pilot.\n",
             encoding="utf-8")
         # Spaces injects its own scripts. Match the hashed Vite assets instead.
         assets = [f"/assets/{p.name}".encode() for p in (stage/"assets").iterdir()

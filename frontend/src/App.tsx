@@ -264,7 +264,7 @@ function App() {
             <header className="flex items-center justify-between gap-3">
               <button className="brand" onClick={() => change("overview")}>
                 <img
-                  src="/helio-aluminium.svg"
+                  src="/helio-aluminium.svg?v=1"
                   alt="HELIO"
                   width="156"
                   height="38"
