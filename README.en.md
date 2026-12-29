@@ -26,6 +26,12 @@ In Swagger, open `POST /api/v1/forecast`, select **Try it out**, paste this requ
 
 The simulated school receives 17.61 kWh of solar production. Its battery starts at 55% and reaches its 15% reserve. About 0.404 kWh goes unserved over three hours. Switch to `clear` to compare. The `typical` mode uses historical averages by site, month and hour. If `live` weather is unavailable, the API returns those averages and a warning.
 
+## How Helio chooses its advice
+
+An hour counts as a shortage whenever demand remains unmet after battery discharge. The calculation ignores numerical residue below 10⁻⁹ kWh. Helio pairs the hour of greatest shortage with the hour of greatest unused solar production **after charging**. It suggests at most the smaller of those two amounts, rounded down to whole Wh. A suggestion assumes that the user can move that load. No surplus means no shift suggestion.
+
+When you adjust system size or demand, Helio reuses the hourly rates for the same site, date, profile and historical scenario. It recalculates storage and advice on every request. Live weather always triggers a new lookup. Run [the benchmark](scripts/benchmark_forecast.py) to time 40 warm forecasts locally and check 100 known shortages between 1 and 100 Wh. This checks the decision rules independently of model accuracy.
+
 ## Architecture
 
 ![HELIO training, delivery and monitoring](docs/architecture/helio-pipeline-en.png)
@@ -74,6 +80,7 @@ dvc dag
 dvc repro
 dvc metrics show
 python -m pytest -vv
+python -m scripts.benchmark_forecast
 python scripts/export_dataset.py
 ```
 

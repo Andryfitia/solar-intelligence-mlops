@@ -41,10 +41,17 @@ class HourlyForecast(BaseModel):
     irradiance_wm2: float
     cloud_pct: float
 
+class LoadShift(BaseModel):
+    from_hour: int
+    to_hour: int
+    kwh: float
+
+
 class Recommendation(BaseModel):
     level: str
     title: str
     detail: str
+    shift: LoadShift | None = None
 
 class ForecastResponse(BaseModel):
     site: Site

@@ -300,7 +300,9 @@ export function Gauge({ score }: { score: number }) {
     v,
     (x) => 125 - 90 * Math.sin(Math.PI - (x / 100) * Math.PI),
   );
-  const txt = useTransform(v, (x) => number(x, 1) + (fr ? " %" : "%"));
+  const coverage = (x: number) =>
+    (x >= 99.95 && x < 100 ? "<100" : number(x, 1)) + (fr ? " %" : "%");
+  const txt = useTransform(v, coverage);
   const [lit, setLit] = useState(-1);
   useMotionValueEvent(v, "change", (x) => {
     const n = x > 0.5 ? Math.round((x / 100) * (TICKS - 1)) : -1;
@@ -312,7 +314,7 @@ export function Gauge({ score }: { score: number }) {
         viewBox="0 0 240 136"
         className="block h-auto w-full overflow-visible"
         role="img"
-        aria-label={t("Demand coverage") + " " + number(score, 1) + "%"}
+        aria-label={t("Demand coverage") + " " + coverage(score)}
       >
         <defs>
           <linearGradient id={`${id}g`} x1="0" x2="1" y1="0" y2="0">

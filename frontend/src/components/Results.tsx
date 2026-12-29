@@ -37,6 +37,7 @@ export default function Results({
     fromApi,
     unit: localUnit,
     recommendation,
+    energy,
   } = useLanguage();
   const fmt = (n: number) => number(n, 1);
   const { summary: s, hourly: rows } = forecast;
@@ -161,7 +162,7 @@ export default function Results({
             ).map(([label, n]) => (
               <div key={fromApi(label)}>
                 <span>{fromApi(label)}</span>
-                <b>{number(n, 2)} kWh</b>
+                <b>{energy(n)}</b>
               </div>
             ))}
           </div>

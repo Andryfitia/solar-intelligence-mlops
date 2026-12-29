@@ -36,6 +36,12 @@ Dans Swagger, ouvrez `POST /api/v1/forecast`, cliquez sur **Try it out**, collez
 
 La production simulée atteint 17,61 kWh. La batterie passe de 55 % à sa réserve de 15 %. Il manque environ 0,404 kWh sur trois heures. Remplacez `cloudy` par `clear` pour comparer. Le mode `typical` utilise les moyennes historiques par ville, mois et heure. Si les prévisions du mode `live` sont indisponibles, l’API utilise ces moyennes et renvoie un avertissement.
 
+## Comment HELIO formule ses conseils
+
+Une heure est en déficit si la batterie et les panneaux ne couvrent pas toute la demande. Le calcul ignore les résidus numériques inférieurs à 10⁻⁹ kWh. HELIO repère l’heure où le déficit est maximal et celle où le surplus solaire **après recharge** est le plus élevé. La quantité à déplacer se limite à la plus faible de ces deux valeurs, arrondie au Wh inférieur. Le conseil suppose que l’usage peut être décalé. Sans surplus, HELIO ne propose aucun décalage.
+
+Quand on modifie la taille du système ou la demande, HELIO réutilise les prévisions horaires pour le même site, la même date, le même profil et le même scénario historique. Le bilan de la batterie et les conseils sont recalculés à chaque demande. Le mode en direct interroge toujours le service météo. Le [test de performance](scripts/benchmark_forecast.py) chronomètre 40 simulations locales après préchauffage et vérifie 100 déficits connus de 1 à 100 Wh. Il évalue les règles de décision indépendamment de la précision des modèles.
+
 ## Architecture
 
 ![Entraînement, déploiement et suivi de HELIO](docs/architecture/helio-pipeline-free.png)
@@ -84,6 +90,7 @@ dvc dag
 dvc repro
 dvc metrics show
 python -m pytest -vv
+python -m scripts.benchmark_forecast
 python scripts/export_dataset.py
 ```
 

@@ -1,3 +1,4 @@
+import type { Recommendation } from "./types";
 import {
   createContext,
   useContext,
@@ -235,13 +236,19 @@ function translations(lang: Language) {
       shortwave_radiation: t("Solar radiation"),
     })[id] ?? id;
   const unit = (u: string) => (fr && u === "kWp" ? "kWc" : u);
-  function recommendation(r: { title: string; detail: string }, s: Summary) {
+  function energy(kwh: number) {
+    if (kwh > 0 && kwh < 0.001) return "<1 Wh";
+    if (kwh > 0 && kwh < 0.1) return number(kwh * 1000, 1) + " Wh";
+    return number(kwh, 3) + " kWh";
+  }
+  function recommendation(r: Recommendation, s: Summary) {
     if (!fr) return r.detail;
     switch (r.title) {
       case "Plan for unserved energy":
-        return `La simulation indique un déficit de ${number(s.unmet_kwh, 1)} kWh. Réduisez les usages non essentiels ou prévoyez une source de secours. Confiez le dimensionnement à un installateur qualifié.`;
+        return `La simulation indique un déficit de ${energy(s.unmet_kwh)} sur ${s.shortage_hours} h. Réduisez les usages non essentiels ou prévoyez une source de secours.`;
       case "Shift flexible loads":
-        return `Durée du déficit : ${s.shortage_hours} h. Décalez les usages non prioritaires vers les heures de surplus solaire.`;
+        if (!r.shift) return "Décalez les usages flexibles vers les heures de surplus solaire.";
+        return `Si possible, déplacez jusqu’à ${energy(r.shift.kwh)} de ${r.shift.from_hour} h à ${r.shift.to_hour} h, quand le surplus solaire est maximal (heure de Madagascar).`;
       case "Demand covered in this scenario":
         return "Dans cette simulation, les panneaux et la batterie couvrent les besoins de la journée. Les conditions réelles peuvent varier.";
       case "Use available solar surplus":
@@ -265,6 +272,7 @@ function translations(lang: Language) {
     profile,
     weather,
     unit,
+    energy,
     recommendation,
   };
 }

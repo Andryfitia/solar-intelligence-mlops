@@ -17,6 +17,9 @@ def dispatch(pv, load, *, capacity, initial_soc_pct, reserve_pct, efficiency, ma
         if abs(soc) < 1e-10:
             soc=0.0
         unmet=max(0,deficit-discharge)
+        # Suppress only floating-point residue, consistently for all consumers.
+        if unmet < 1e-9:
+            unmet = 0.0
         curtailed=max(0,surplus-charge)
         loss=charge*(1-efficiency)+discharge*(1/efficiency-1)
         rows.append({"pv_kwh":production,"demand_kwh":demand,"direct_kwh":direct,
