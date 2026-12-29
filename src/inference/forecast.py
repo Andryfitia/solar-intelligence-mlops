@@ -13,7 +13,7 @@ from threadpoolctl import threadpool_limits
 from src.common import MODEL, config
 from src.features.build import features, profile_features, FEATURES, LOAD_FEATURES, WEATHER
 from src.ingestion.weather import request_weather
-from src.inference.battery import dispatch
+from src.inference.battery import dispatch, storage_comparison
 
 log=logging.getLogger("helio")
 
@@ -53,6 +53,8 @@ def get_weather(site, day: date, mode, bundle):
     return features(frame),source,warning
 
 def _energy(kwh):
+    if kwh == 0:
+        return "0 kWh"
     if kwh < 0.001:
         return "<1 Wh"
     if kwh < 0.1:
@@ -81,6 +83,15 @@ def recommendations(metrics, rows, args):
                 "detail": (f"If demand is flexible, try moving up to {_energy(amount)} "
                            f"from {worst['hour']:02d}:00 to {spare['hour']:02d}:00 "
                            "when unused solar energy is highest. Times are local to Madagascar."),
+            })
+        storage = storage_comparison(rows, args)
+        if storage:
+            advice.append({
+                "level": "info", "title": "Compare battery capacity", "storage": storage,
+                "detail": (f"With the original load schedule, a {storage['capacity_kwh']:.1f} kWh battery "
+                           f"starting at {storage['initial_soc_pct']:.2f}% reduces the simulated shortfall by "
+                           f"{_energy(storage['avoided_kwh'])}. Remaining shortfall is "
+                           f"{_energy(storage['remaining_kwh'])}. Starting energy relative to reserve stays fixed."),
             })
     else:
         advice.append({"level":"good","title":"Demand covered in this scenario","detail":"The modeled PV and battery supply the chosen daily demand. Actual conditions may differ."})

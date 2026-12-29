@@ -47,11 +47,19 @@ class LoadShift(BaseModel):
     kwh: float
 
 
+class StorageComparison(BaseModel):
+    capacity_kwh: float
+    initial_soc_pct: float
+    avoided_kwh: float
+    remaining_kwh: float
+
+
 class Recommendation(BaseModel):
     level: str
     title: str
     detail: str
     shift: LoadShift | None = None
+    storage: StorageComparison | None = None
 
 class ForecastResponse(BaseModel):
     site: Site

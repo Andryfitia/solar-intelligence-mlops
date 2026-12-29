@@ -2,6 +2,7 @@ from datetime import date as Date, datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from src.inference.battery import MAX_CAPACITY_KWH
 
 def tomorrow():
     return datetime.now(ZoneInfo("Indian/Antananarivo")).date()+timedelta(days=1)
@@ -13,7 +14,7 @@ class ForecastRequest(BaseModel):
     date:Date=Field(default_factory=tomorrow)
     weather_mode:Literal["typical","live","clear","cloudy"]="typical"
     pv_kwp:float=Field(4,ge=0,le=500)
-    battery_kwh:float=Field(8,ge=0,le=1000)
+    battery_kwh:float=Field(8,ge=0,le=MAX_CAPACITY_KWH)
     daily_kwh:float=Field(8,ge=0.1,le=2000)
     initial_soc_pct:float=Field(55,ge=0,le=100)
     reserve_pct:float=Field(15,ge=0,le=100)
