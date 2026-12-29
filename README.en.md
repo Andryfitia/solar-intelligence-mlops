@@ -6,7 +6,7 @@
 
 Can a school in Fianarantsoa meet a day’s electricity needs under heavy cloud? HELIO estimates solar output and hourly demand, then simulates an off-grid battery for 24 hours. Change the weather, panel capacity or storage to see when demand goes unmet.
 
-**[Download the three datasets](https://raw.githubusercontent.com/Andryfitia/solar-intelligence-mlops/main/data/downloads/HELIO-datasets.zip)** · [Run the example](https://helio-solar-intelligence.onrender.com/docs) · [Explore the pipeline](docs/architecture/helio-pipeline-free.png)
+**[Download the three datasets](https://raw.githubusercontent.com/Andryfitia/solar-intelligence-mlops/main/data/downloads/HELIO-datasets.zip)** · [Run the example](https://helio-solar-intelligence.onrender.com/docs) · [Explore the pipeline](docs/architecture/helio-pipeline-en.png)
 
 ## Try the school scenario
 
@@ -28,7 +28,9 @@ The simulated school receives 17.61 kWh of solar production. Its battery starts 
 
 ## Architecture
 
-![HELIO training, delivery and monitoring](docs/architecture/helio-pipeline-free.png)
+![HELIO training, delivery and monitoring](docs/architecture/helio-pipeline-en.png)
+
+[Editable SVG](docs/architecture/helio-pipeline-en.svg) | [PNG 3200 x 1880](docs/architecture/helio-pipeline-en.png)
 
 The React interface runs on a static Hugging Face Space. FastAPI runs in Docker on Render. GitHub Actions reproduces training, tests the API and builds the container. After checks pass on main, it publishes the dashboard. Render builds independently from the committed model. Training alone does not promote a model.
 

@@ -40,6 +40,8 @@ La production simulée atteint 17,61 kWh. La batterie passe de 55 % à sa réser
 
 ![Entraînement, déploiement et suivi de HELIO](docs/architecture/helio-pipeline-free.png)
 
+[SVG modifiable](docs/architecture/helio-pipeline-free.svg) | [PNG 3200 x 1880](docs/architecture/helio-pipeline-free.png)
+
 Hugging Face Spaces héberge l’interface React. Render exécute FastAPI dans un conteneur Docker. GitHub Actions reproduit l’entraînement, teste l’API et construit l’image. Après validation sur main, le workflow publie l’interface. Render déploie séparément le modèle enregistré dans Git. Un nouvel entraînement ne remplace donc pas automatiquement le modèle en production.
 
 ## Données et évaluation

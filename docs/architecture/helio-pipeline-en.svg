@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="940" viewBox="0 0 1600 940">
+<rect width="1600" height="940" fill="#fafaf7"/>
+<rect width="1600" height="176" fill="#151719"/>
+<svg xmlns="http://www.w3.org/2000/svg" x="76" y="58" width="244" height="60" viewBox="0 0 756 184" role="img" aria-label="HELIO"><title>HELIO</title>
+<defs><linearGradient gradientUnits="userSpaceOnUse" gradientTransform="scale(505 505)" id="metal" x1="-0.08" x2="0.99" y1="0" y2="0.31"><stop offset="0" stop-color="#9A9DA1"/><stop offset="0.12" stop-color="#BDC0C5"/><stop offset="0.26" stop-color="#E9EBED"/><stop offset="0.41" stop-color="#C9CCCF"/><stop offset="0.59" stop-color="#A0A3A8"/><stop offset="0.69" stop-color="#B5B8BB"/><stop offset="0.84" stop-color="#F1F2F4"/><stop offset="1" stop-color="#9A9CA1"/></linearGradient><linearGradient id="alloy" x1="0" x2="1" y1="0.2" y2="0.85"><stop offset="0" stop-color="#96999E"/><stop offset="0.12" stop-color="#D4D6D8"/><stop offset="0.28" stop-color="#E8EAEC"/><stop offset="0.48" stop-color="#B6B9BD"/><stop offset="0.67" stop-color="#9B9FA3"/><stop offset="0.82" stop-color="#D2D5D8"/><stop offset="1" stop-color="#D4D6D8"/></linearGradient></defs><g transform="translate(1.5 2) scale(1)"><g fill="url(#alloy)"><path id="horizon" d="M54 1.208V53H146V1.208A100 100 0 0 1 146 178.792V153A46 46 0 0 0 54 153V178.792A100 100 0 0 1 54 1.208Z"/><path id="sun" d="M66 40A34 34 0 0 1 134 40Z"/></g><g transform="translate(248 40) scale(1)"><g fill="url(#metal)" fill-rule="evenodd"><path id="H" d="M0 0H27V37H80V0H107V100H80V60H27V100H0Z"/><path id="E" d="M127 0H218V21H154V39H211V60H154V79H218V100H127Z"/><path id="L" d="M237 0H264V77H324V100H237Z"/><path id="I" d="M340 0H367V100H340Z"/><path id="O" d="M445 -2C408 -2 385 17 385 50S408 102 445 102S505 83 505 50S482 -2 445 -2ZM445 21C465 21 477 31.5 477 50S465 79 445 79S413 68.5 413 50S425 21 445 21Z"/></g></g></g>
+</svg>
+
+<path d="M368 55V121" stroke="#55585a"/>
+<g font-family="Arial, sans-serif">
+<text x="418" y="103" fill="white" font-size="44" font-weight="600" text-anchor="start">MLOps architecture</text>
+<text x="1524" y="81" fill="#ffca45" font-size="20" font-weight="700" text-anchor="end">MADAGASCAR</text>
+<text x="1524" y="113" fill="#dadcde" font-size="22" font-weight="400" text-anchor="end">24-hour simulation</text>
+<g fill="none" stroke="#777e80" stroke-width="2.5"><path d="M144 266H561m-12 -9 12 9 -12 9 M651 266H1068m-12 -9 12 9 -12 9 M1158 266H1490Q1520 266 1520 296V571Q1520 601 1490 601H1158m12 -9 -12 9 12 9 M1068 601H651m12 -9 -12 9 12 9 M561 601H144m12 -9 -12 9 12 9"/><path d="M100 559V497" stroke-dasharray="6 5"/><path d="M91 508L100 496L109 508"/></g>
+<text x="122" y="536" fill="#50575b" font-size="21" font-weight="600" text-anchor="start">Human review</text>
+<circle cx="100" cy="266" r="32" fill="#ffca45"/>
+<text x="100" y="275" fill="#151719" font-size="25" font-weight="700" text-anchor="middle">01</text>
+<text x="76" y="357" fill="#151719" font-size="35" font-weight="700" text-anchor="start">Training</text>
+<text x="76" y="402" fill="#151719" font-size="24" font-weight="600" text-anchor="start">DVC  /  scikit-learn  /  MLflow</text>
+<text x="76" y="441" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">ERA5 · 5 cities · 2024–2025</text>
+<text x="76" y="474" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Ridge or boosting by validation MAE</text>
+<circle cx="607" cy="266" r="32" fill="#ffca45"/>
+<text x="607" y="275" fill="#151719" font-size="25" font-weight="700" text-anchor="middle">02</text>
+<text x="583" y="357" fill="#151719" font-size="35" font-weight="700" text-anchor="start">Model and API</text>
+<text x="583" y="402" fill="#151719" font-size="24" font-weight="600" text-anchor="start">model.joblib  /  FastAPI</text>
+<text x="583" y="441" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Hourly estimates and battery balance</text>
+<text x="583" y="474" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">POST /api/v1/forecast</text>
+<circle cx="1114" cy="266" r="32" fill="#ffca45"/>
+<text x="1114" y="275" fill="#151719" font-size="25" font-weight="700" text-anchor="middle">03</text>
+<text x="1090" y="357" fill="#151719" font-size="35" font-weight="700" text-anchor="start">Continuous integration</text>
+<text x="1090" y="402" fill="#151719" font-size="24" font-weight="600" text-anchor="start">GitHub Actions</text>
+<text x="1090" y="441" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Push to main or pull request</text>
+<text x="1090" y="474" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">dvc repro --force and pytest</text>
+<circle cx="1114" cy="601" r="32" fill="#ffca45"/>
+<text x="1114" y="610" fill="#151719" font-size="25" font-weight="700" text-anchor="middle">04</text>
+<text x="1090" y="692" fill="#151719" font-size="35" font-weight="700" text-anchor="start">Build</text>
+<text x="1090" y="737" fill="#151719" font-size="24" font-weight="600" text-anchor="start">Vite  /  Docker</text>
+<text x="1090" y="776" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Compile the React dashboard</text>
+<text x="1090" y="809" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Test the container on port 7860</text>
+<circle cx="607" cy="601" r="32" fill="#ffca45"/>
+<text x="607" y="610" fill="#151719" font-size="25" font-weight="700" text-anchor="middle">05</text>
+<text x="583" y="692" fill="#151719" font-size="35" font-weight="700" text-anchor="start">Deployment</text>
+<text x="583" y="737" fill="#151719" font-size="24" font-weight="600" text-anchor="start">Hugging Face Spaces  ↔  Render</text>
+<text x="583" y="776" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">CI publishes React to Spaces</text>
+<text x="583" y="809" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Render deploys the API from Git</text>
+<circle cx="100" cy="601" r="32" fill="#ffca45"/>
+<text x="100" y="610" fill="#151719" font-size="25" font-weight="700" text-anchor="middle">06</text>
+<text x="76" y="692" fill="#151719" font-size="35" font-weight="700" text-anchor="start">Monitoring</text>
+<text x="76" y="737" fill="#151719" font-size="24" font-weight="600" text-anchor="start">PSI  /  Evidently  /  FastAPI</text>
+<text x="76" y="776" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">Offline drift · optional Evidently report</text>
+<text x="76" y="809" fill="#50575b" font-size="23" font-weight="400" text-anchor="start">MAE, RMSE, R² and API health</text>
+<path d="M76 855H1524" stroke="#c6c9c8" stroke-width="2"/>
+<text x="76" y="905" fill="#151719" font-size="22" font-weight="600" text-anchor="start">Open-Meteo  /  ERA5</text>
+<text x="1524" y="905" fill="#50575b" font-size="22" font-weight="400" text-anchor="end">Simulated solar production and power demand</text>
+</g></svg>
