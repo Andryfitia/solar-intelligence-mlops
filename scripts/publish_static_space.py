@@ -94,13 +94,11 @@ def main():
         stage=Path(folder)
         build_frontend(base,stage)
         (stage/"README.md").write_text(
-            "---\ntitle: HELIO Solar Intelligence\nemoji: ☀️\ncolorFrom: green\ncolorTo: yellow\nsdk: static\napp_file: index.html\npinned: false\n---\n\n"
-            "# HELIO — Solar Intelligence MLOps\n\n"
-            f"[Fran\u00e7ais]({GITHUB}) | [English]({GITHUB}/blob/main/README.en.md)\n\n"
-            "HELIO simule la production solaire et la demande \u00e0 partir de donn\u00e9es ERA5 ou de pr\u00e9visions Open-Meteo.\n\n"
-            "A public React dashboard connected to the FastAPI inference service hosted on Render.\n\n"
-            f"- [Source and model pipeline]({GITHUB})\n- [Live REST API]({base}/docs)\n"
-            "\nWeather comes from ERA5 or Open-Meteo forecasts. Electrical targets are simulated for this academic pilot.\n",
+            "---\ntitle: HELIO Solar Intelligence\nsdk: static\napp_file: index.html\n---\n\n"
+            "# HELIO\n\n"
+            f"[Français]({GITHUB}) · [English]({GITHUB}/blob/main/README.en.md) · [API]({base}/docs)\n\n"
+            "HELIO simule la production solaire et la consommation sur 24 heures.\n\n"
+            "HELIO simulates solar production and electricity demand over 24 hours.\n",
             encoding="utf-8")
         # Spaces injects its own scripts. Match the hashed Vite assets instead.
         assets = [f"/assets/{p.name}".encode() for p in (stage/"assets").iterdir()
@@ -130,13 +128,8 @@ def main():
     if os.environ.get("GITHUB_ACTIONS"):
         print("Verified deployed dashboard:",host)
         return
-    readme=ROOT/"README.md"
-    lines=readme.read_text(encoding="utf-8").splitlines()
-    lines=[f"**Live deployment:** [HELIO on Hugging Face Spaces]({space})\n\n**Public API:** [Swagger documentation]({base}/docs)" if line.startswith("**Live deployment:**") else line for line in lines if not line.startswith("**Public API:**")]
-    readme.write_text("\n".join(lines)+"\n",encoding="utf-8")
     print("Public HELIO dashboard verified:",host)
     print("Public API:",base+"/docs")
-    print("Commit and push README.md to GitHub.")
 
 if __name__=="__main__":
     main()

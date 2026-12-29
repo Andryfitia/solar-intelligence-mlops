@@ -112,10 +112,6 @@ def main():
     if info.private:
         raise SystemExit("This Space is private. Change its visibility to public in Space Settings before submitting.")
     url="https://huggingface.co/spaces/"+repo
-    readme=ROOT/"README.md"
-    lines=readme.read_text(encoding="utf-8").splitlines()
-    lines=[f"**Live deployment:** [HELIO on Hugging Face Spaces]({url})" if line.startswith("**Live deployment:**") else line for line in lines]
-    readme.write_text("\n".join(lines)+"\n",encoding="utf-8")
     cache=ROOT/".cache"
     cache.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="helio-release-",dir=cache) as folder:
@@ -124,13 +120,20 @@ def main():
             target=stage/relative
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(ROOT/relative,target)
+        # Only the staged Docker Space needs SDK configuration.
+        (stage / "README.md").write_text(
+            "---\ntitle: HELIO Solar Intelligence\nsdk: docker\napp_port: 7860\n---\n\n"
+            "# HELIO\n\n"
+            "[Français](https://github.com/Andryfitia/solar-intelligence-mlops) · "
+            "[English](https://github.com/Andryfitia/solar-intelligence-mlops/blob/main/README.en.md)\n",
+            encoding="utf-8",
+        )
         result=api.upload_folder(repo_id=repo,repo_type="space",folder_path=str(stage),
                                  commit_message="Deploy HELIO solar intelligence MLOps")
     print(result)
     print("Build status:",url)
     if args.wait_minutes>0:
         wait_for_running(api,repo,args.wait_minutes)
-    print("GitHub: commit and push README.md after the public Space is verified.")
 
 if __name__=="__main__":
     main()

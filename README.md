@@ -1,26 +1,20 @@
----
-title: HELIO Solar Intelligence
-emoji: ☀️
-colorFrom: green
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
+[Français](README.md) · [English](README.en.md)
 
-<img src="frontend/public/helio-aluminium.svg" alt="HELIO" width="210">
+# HELIO · Prévision solaire et autonomie énergétique
 
-[Français](README.md) · [English](README.en.md)　 | 　[Hugging Face Spaces](https://huggingface.co/spaces/ANF001/helio-solar-intelligence) · [FastAPI](https://helio-solar-intelligence.onrender.com/docs) · [CI/CD](https://github.com/Andryfitia/solar-intelligence-mlops/actions/workflows/ci.yml)
+HELIO simule sur 24 heures la production solaire, la consommation et la charge d’une batterie dans cinq villes de Madagascar. Comparez les scénarios pour repérer les heures de déficit.
 
-# Prévision solaire et autonomie énergétique à Madagascar
+**[Ouvrir le tableau de bord](https://huggingface.co/spaces/ANF001/helio-solar-intelligence)** · [API](https://helio-solar-intelligence.onrender.com/docs) · [Télécharger les données](https://raw.githubusercontent.com/Andryfitia/solar-intelligence-mlops/main/data/downloads/HELIO-datasets.zip)
 
-Une école de Fianarantsoa peut-elle couvrir ses besoins pendant une journée très nuageuse ? HELIO estime la production solaire, répartit la consommation sur 24 heures et simule une batterie hors réseau. Modifiez la météo, la puissance des panneaux ou le stockage pour repérer les heures de déficit.
+## Architecture
 
-**[Télécharger les trois jeux de données](https://raw.githubusercontent.com/Andryfitia/solar-intelligence-mlops/main/data/downloads/HELIO-datasets.zip)** · [Tester l’API](https://helio-solar-intelligence.onrender.com/docs) · [Voir l’architecture](docs/architecture/helio-pipeline-free.png)
+[![Les six étapes du pipeline HELIO](docs/architecture/helio-pipeline-free.png)](docs/architecture/helio-pipeline-free.svg)
 
-## Essayer le scénario de l’école
+[GitHub Actions](.github/workflows/ci.yml) exécute le [pipeline DVC](dvc.yaml), teste FastAPI et construit l’image Docker. Après validation sur main, le workflow publie l’interface React sur Spaces. Render déploie séparément l’API avec le modèle enregistré dans Git.
 
-Dans Swagger, ouvrez `POST /api/v1/forecast`, cliquez sur **Try it out**, collez cette requête puis choisissez **Execute**. Le premier appel peut prendre un peu de temps si le serveur est en veille.
+## Tester une prévision
+
+Dans [Swagger](https://helio-solar-intelligence.onrender.com/docs), ouvrez `POST /api/v1/forecast`, cliquez sur **Try it out**, collez la requête puis cliquez sur **Execute**.
 
 ```json
 {
@@ -34,66 +28,30 @@ Dans Swagger, ouvrez `POST /api/v1/forecast`, cliquez sur **Try it out**, collez
 }
 ```
 
-La production simulée atteint 17,61 kWh. La batterie passe de 55 % à sa réserve de 15 %. Il manque environ 0,404 kWh sur trois heures. Remplacez `cloudy` par `clear` pour comparer. Le mode `typical` utilise les moyennes historiques par ville, mois et heure. Si les prévisions du mode `live` sont indisponibles, l’API utilise ces moyennes et renvoie un avertissement.
+L’école produit **17,61 kWh**. Après décharge de la batterie, il manque **0,404 kWh** sur trois heures. Passez à `clear` pour comparer. Si une batterie plus grande réduit le déficit, **Essayer cette capacité** ouvre les réglages proposés.
 
-## Comment HELIO formule ses conseils
+[Comparaison du stockage sur 120 scénarios](docs/storage.fr.md) · [Code de l’API](api/main.py)
 
-Une heure est en déficit si la batterie et les panneaux ne couvrent pas toute la demande. Le calcul ignore les résidus numériques inférieurs à 10⁻⁹ kWh. HELIO repère l’heure où le déficit est maximal et celle où le surplus solaire **après recharge** est le plus élevé. La quantité à déplacer se limite à la plus faible de ces deux valeurs, arrondie au Wh inférieur. Le conseil suppose que l’usage peut être décalé. Sans surplus, HELIO ne propose aucun décalage.
+## Évaluation des modèles
 
-Quand on modifie la taille du système ou la demande, HELIO réutilise les prévisions horaires pour le même site, la même date, le même profil et le même scénario historique. Le bilan de la batterie et les conseils sont recalculés à chaque demande. Le mode en direct interroge toujours le service météo. Le [test de performance](scripts/benchmark_forecast.py) chronomètre 40 simulations locales après préchauffage et vérifie 100 déficits connus de 1 à 100 Wh. Il évalue les règles de décision indépendamment de la précision des modèles.
+[L’entraînement](src/training/train.py) compare la régression Ridge et le gradient boosting par histogrammes. Le boosting obtient la plus faible MAE en validation pour les deux cibles. Le tableau présente les résultats du test d’octobre à décembre 2025.
 
-## Architecture
+| Cible horaire simulée | MAE | RMSE | R² |
+| --- | ---: | ---: | ---: |
+| Production solaire (kWh/kWc) | 0,00576 | 0,01160 | 0,9979 |
+| Part de la consommation quotidienne | 0,00424 | 0,00612 | 0,9422 |
 
-![Entraînement, déploiement et suivi de HELIO](docs/architecture/helio-pipeline-free.png)
+Les [données météo](data/raw/weather-source.json) de 2024 et 2025 proviennent d’ERA5 (ECMWF/Copernicus) via [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). HELIO simule les deux cibles électriques. La précision sur le terrain reste à vérifier.
 
-[SVG modifiable](docs/architecture/helio-pipeline-free.svg) | [PNG 3200 x 1880](docs/architecture/helio-pipeline-free.png)
+[Fiche des modèles](docs/model-card.md) · [Métriques](reports/metrics/evaluation.json) · [Dérive](reports/metrics/drift.json)
 
-Hugging Face Spaces héberge l’interface React. Render exécute FastAPI dans un conteneur Docker. GitHub Actions reproduit l’entraînement, teste l’API et construit l’image. Après validation sur main, le workflow publie l’interface. Render déploie séparément le modèle enregistré dans Git. Un nouvel entraînement ne remplace donc pas automatiquement le modèle en production.
+## Lancer le projet sous Windows
 
-## Données et évaluation
-
-[CSV · ZIP](https://raw.githubusercontent.com/Andryfitia/solar-intelligence-mlops/main/data/downloads/HELIO-datasets.zip) · [ERA5 · CSV.GZ](https://raw.githubusercontent.com/Andryfitia/solar-intelligence-mlops/main/data/raw/weather.csv.gz) · [Open-Meteo](data/raw/weather-source.json)
-
-| Fichier | Lignes | Contenu d’une ligne |
-| --- | ---: | --- |
-| weather.csv | 87 720 | Une heure de météo ERA5 dans une ville |
-| solar.csv | 87 720 | Variables horaires et production simulée par kWc |
-| demand.csv | 350 880 | Part simulée de la consommation quotidienne pour une heure et un profil |
-
-Les relevés couvrent 2024 et 2025 à Antananarivo, Fianarantsoa, Mahajanga, Toamasina et Toliara. Filtrez un seul profil avant de joindre les tables sur `site` et `timestamp`. Météo fournie par [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), réanalyse ERA5 par ECMWF/Copernicus ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). HELIO ajoute les [variables et les cibles électriques simulées](src/features/build.py).
-
-[L’entraînement](src/training/train.py) utilise les données disponibles jusqu’en juin 2025. Pour les deux tâches, le gradient boosting par histogrammes obtient une erreur absolue moyenne plus faible que Ridge en validation, de juillet à septembre. Le test d’octobre à décembre utilise les conditions météo archivées de chaque heure.
-
-| Cible | MAE | RMSE | R² | MAE de la moyenne horaire |
-| --- | ---: | ---: | ---: | ---: |
-| Production horaire en kWh/kWc | 0,00576 | 0,01160 | 0,9979 | 0,05500 |
-| Fraction de la consommation journalière | 0,00424 | 0,00612 | 0,9422 | 0,00467 |
-
-**Limites.** Ces scores évaluent la reproduction des cibles simulées. La précision sur des installations réelles reste à mesurer. L’utilisateur fixe la demande quotidienne. Le [calcul de la batterie](src/inference/battery.py) applique des règles de bilan énergétique. Le taux de couverture dépend du scénario et ne garantit pas l’autonomie future. Le [suivi de dérive](reports/metrics/drift.json) compare deux périodes historiques hors ligne.
-
-[Qualité des données](reports/metrics/data-quality.json) · [Scores détaillés](reports/metrics/evaluation.json) · [Graphiques](reports/figures/evaluation.png) · [Fiche modèle](docs/model-card.md) · [Déploiement](docs/runbooks/free-deployment.md)
-
-## Exécuter le projet sous Windows
-
-Utilisez Python 3.12, Git, Node 24 et pnpm 12.6.0. Lancez les deux premières commandes à la racine du dépôt, puis les vérifications dans un autre terminal. Pour le rapport Evidently facultatif, installez `requirements-monitoring.txt` et lancez `python -m monitoring.evidently_report` dans l’environnement.
+Installez Python 3.12, Git, Node.js 24 et pnpm 12.6.0. À la racine du dépôt, exécutez les commandes suivantes.
 
 ```powershell
 .\Setup.ps1
 .\Start.cmd
 ```
 
-[Dashboard](http://127.0.0.1:8000) · [Swagger](http://127.0.0.1:8000/docs) · [MLflow](http://127.0.0.1:5000) (`Start-MLflow.cmd`)
-
-```powershell
-$env:PATH = "$PWD\.venv\Scripts;$env:PATH"
-dvc dag
-dvc repro
-dvc metrics show
-python -m pytest -vv
-python -m scripts.benchmark_forecast
-python scripts/export_dataset.py
-```
-
-[GET /health](https://helio-solar-intelligence.onrender.com/health) · [GET /config](https://helio-solar-intelligence.onrender.com/api/v1/config) · [GET /model](https://helio-solar-intelligence.onrender.com/api/v1/model) · [GET /monitoring](https://helio-solar-intelligence.onrender.com/api/v1/monitoring) · [GET /forecast/demo](https://helio-solar-intelligence.onrender.com/api/v1/forecast/demo)
-
-[DVC](dvc.yaml) · [DVC lock](dvc.lock) · [DAG](docs/architecture/dvc-dag.md) · [Dockerfile](Dockerfile) · [GitHub Actions](.github/workflows/ci.yml) · [Render](render.yaml) · [Spaces](scripts/publish_static_space.py)
+[Interface locale](http://127.0.0.1:8000) · [Guide de déploiement](docs/runbooks/free-deployment.md)

@@ -10,4 +10,4 @@ flowchart TD
   T --> R[report]
 ```
 
-The DOT capture is in dvc-dag.dot. The complete architecture including data acquisition, inference, dashboard, CI and deployment is in helio-pipeline.png. MLflow stores experiment tracking and the versioned model artifact locally.
+The DOT capture is in dvc-dag.dot. The complete architecture including data acquisition, inference, dashboard, CI and deployment is shown in the [deployment diagram](helio-pipeline-en.png). MLflow stores experiment tracking and the versioned model artifact locally.
