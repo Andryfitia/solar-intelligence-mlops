@@ -70,3 +70,22 @@ def test_live_weather_retries_after_fallback(monkeypatch):
     for _ in range(2):
         assert predict(weather_mode="live")["weather_warning"]
     assert len(calls) == 2
+
+
+def test_storage_advice_can_be_replayed_on_the_api():
+    inputs = dict(pv_kwp=18, battery_kwh=0, daily_kwh=8)
+    original = predict(**inputs)
+    storage, = [item["storage"] for item in original["recommendations"] if item.get("storage")]
+    assert storage["initial_soc_pct"] == 15
+    replay = predict(**(inputs | {"battery_kwh": storage["capacity_kwh"],
+                                  "initial_soc_pct": storage["initial_soc_pct"]}))
+    unmet = replay["summary"]["unmet_kwh"]
+    assert unmet == pytest.approx(storage["remaining_kwh"])
+    assert original["summary"]["unmet_kwh"] - unmet == pytest.approx(storage["avoided_kwh"])
+    assert replay["summary"]["pv_kwh"] == original["summary"]["pv_kwh"]
+    assert not any(item.get("storage") for item in replay["recommendations"])
+
+
+def test_no_spare_solar_means_no_storage_advice():
+    result = predict(pv_kwp=0, battery_kwh=1, daily_kwh=8)
+    assert not any(item.get("storage") for item in result["recommendations"])
